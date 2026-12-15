@@ -44,7 +44,7 @@ public class RedisConfig {
         RedisSerializer<String> stringSerializer = new StringRedisSerializer();
         Jackson2JsonRedisSerializer<Object> valueSerializer = jackson2JsonRedisSerializer();
         RedisCacheConfiguration cacheConfig = RedisCacheConfiguration.defaultCacheConfig()
-                .computePrefixWith(name -> "discovify::" + name + "::")
+                .computePrefixWith(name -> "discovify::library-v3::" + name + "::")
                 .entryTtl(Duration.ofHours(6))
                 .serializeKeysWith(RedisSerializationContext.SerializationPair.fromSerializer(stringSerializer))
                 .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(valueSerializer));

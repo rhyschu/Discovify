@@ -78,6 +78,7 @@ const {
             <el-option label="Male" value="0" />
             <el-option label="Female" value="1" />
             <el-option label="Group/Band" value="2" />
+            <el-option label="Collaboration" value="3" />
           </el-select>
         </el-form-item>
         <el-form-item>

@@ -4,7 +4,7 @@ import {
   createWebHashHistory,
 } from 'vue-router'
 
-const mode = import.meta.env.VITE_ROUTER_MODE
+const mode = import.meta.env.VITE_ROUTER_MODE === 'hash' ? 'hash' : 'history'
 
 const routerMode = {
   hash: () => createWebHashHistory(),
@@ -19,6 +19,10 @@ const router = createRouter({
     {
       path: '/',
       component: () => import('@/pages/index.vue'),
+    },
+    {
+      path: '/settings',
+      component: () => import('@/pages/settings/index.vue'),
     },
     {
       path: '/library',

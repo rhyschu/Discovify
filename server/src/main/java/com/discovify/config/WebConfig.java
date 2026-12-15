@@ -17,12 +17,12 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(loginInterceptor)
                 .addPathPatterns("/**")
                 .excludePathPatterns(
-                        "/admin/login", "/admin/logout", "/admin/register",
+                        "/admin/login", "/admin/logout",
                         "/user/login", "/user/logout", "/user/register",
                         "/user/sendVerificationCode", "/user/resetUserPassword",
-                        "/banner/getBannerList",
-                        "/playlist/getAllPlaylists", "/playlist/getRecommendedPlaylists", "/playlist/getPlaylistDetail/**",
+                        "/banner/getBannerList", "/artwork/*", "/catalog/genres", "/catalog/countries",
+                        "/playlist/getAllPlaylists",
                         "/artist/getAllArtists", "/artist/getArtistDetail/**",
-                        "/song/getAllSongs", "/song/getRecommendedSongs", "/song/getSongDetail/**", "/song/discover");
+                        "/song/getAllSongs", "/song/getSongDetail/**", "/song/discover");
     }
 }

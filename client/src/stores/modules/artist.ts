@@ -2,6 +2,10 @@ import { defineStore } from 'pinia'
 import type { Song } from '@/api/interface'
 
 interface ArtistInfo {
+  sourceUrl?: string
+  author?: string
+  license?: string
+  licenseUrl?: string
   artistId: number
   artistName: string
   avatar: string
@@ -16,7 +20,7 @@ export const useArtistStore = defineStore('ArtistStore', {
     artistInfo: null as ArtistInfo | null,
   }),
   actions: {
-    setArtistInfo(info: ArtistInfo) {
+    setArtistInfo(info: ArtistInfo | null) {
       this.artistInfo = info
     },
   },

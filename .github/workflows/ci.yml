@@ -1,0 +1,169 @@
+name: Discovify CI and delivery
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: discovify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  verify:
+    name: Build and integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+        env:
+          MYSQL_ROOT_PASSWORD: disposable-root
+          MYSQL_DATABASE: discovify
+          MYSQL_USER: discovify_app
+          MYSQL_PASSWORD: ephemeral-ci
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping --protocol=tcp -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7.4@sha256:71da9275c5f3fcb97d0fa0c8c5b36cc995327265420f17a04bfd544f458059f7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s --health-timeout=3s --health-retries=15
+    env:
+      DATABASE_PASSWORD: ephemeral-ci
+      OBJECT_STORAGE_ACCESS_KEY: ci-test-only
+      OBJECT_STORAGE_SECRET_KEY: ci-storage-placeholder
+      SERVICE_TOKEN: ci-recommender-only
+      VITE_API_BASE_URL: /api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 9.15.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: |
+            client/pnpm-lock.yaml
+            admin/pnpm-lock.yaml
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: |
+            tools/requirements.txt
+            recommender/requirements.lock.txt
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Check repository boundaries
+        run: |
+          forbidden=$(git ls-files -- '.local/*' 'minio/*' 'recommender/data/*' 'recommender/reports/*' \
+            'server/application-local.yml' '*.p8' '*.mp3' '*.flac' '*.wav' '.env.local' '*/.env.local')
+          if [ -n "$forbidden" ]; then
+            echo "Remove local data and secrets from version control before delivery." >&2
+            exit 1
+          fi
+      - name: Build the listener and studio
+        run: |
+          cp admin/.env.example admin/.env
+          for app in client admin; do
+            pnpm --dir "$app" install --frozen-lockfile
+            pnpm --dir "$app" exec vite build
+            test -s "$app/dist/index.html"
+          done
+      - name: Test the recommender and artist matching offline
+        run: |
+          python -m pip install -r recommender/requirements.lock.txt -r tools/requirements.txt
+          python -m pip check
+          python -m pytest -q recommender tools deploy
+      - name: Initialize the isolated database
+        env:
+          MYSQL_PWD: ephemeral-ci
+        run: |
+          for file in server/sql/discovify.sql server/sql/migrations/00[2-4]_*.sql server/src/test/resources/ci-catalog.sql; do
+            mysql --default-character-set=utf8mb4 -h 127.0.0.1 -u discovify_app discovify < "$file"
+          done
+      - name: Test and package Spring Boot with a local recommendation service
+        run: |
+          python -m uvicorn app:app --app-dir recommender --host 127.0.0.1 --port 8091 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8091/health
+          cd server
+          bash mvnw -B -ntp -Drecommendation.service-token="$SERVICE_TOKEN" verify
+      - name: Package the tested build
+        run: python -B deploy/package.py
+      - name: Pass the archive and checksum to staging
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-${{ github.sha }}
+          path: release/discovify-*.tar.gz*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+          overwrite: true
+
+  staging:
+    name: Deploy and smoke-test the archive
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: candidate-${{ github.sha }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Check integrity and run the isolated stack
+        run: |
+          sha256sum -c "discovify-${GITHUB_SHA}.tar.gz.sha256"
+          mkdir bundle
+          tar -xzf "discovify-${GITHUB_SHA}.tar.gz" -C bundle
+          python -B bundle/preview/run.py
+      - name: Retain the verified artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: discovify-${{ github.sha }}
+          path: discovify-*.tar.gz*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+          overwrite: true
+
+  release:
+    name: Publish the verified version
+    needs: staging
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: discovify-${{ github.sha }}
+      - name: Publish the exact archive tested in staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          archive="discovify-${GITHUB_SHA}.tar.gz"
+          sha256sum -c "$archive.sha256"
+          gh release create "$GITHUB_REF_NAME" "$archive" "$archive.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "Discovify $GITHUB_REF_NAME"

@@ -1,211 +1,112 @@
 <script setup lang="ts">
-import { categories } from '@/utils/enum'
-import { getAllArtists } from '@/api/system'
-import { ElNotification } from 'element-plus'
+import { artistTypes } from '@/utils/enum'
+import { getAllArtists, getCountries } from '@/api/system'
 
-const router = useRouter()
-const artistList = ref([])
-
-const selectedGender = ref('-1')
-const selectedArea = ref('-1')
-const currentPage = ref(1)
-const pageSize = ref(12)
+type Artist = { artistId: number; artistName: string; avatar: string; area?: string; gender?: number }
+const artists = ref<Artist[]>([])
+const countries = ref<string[]>([])
+const country = ref('')
+const type = ref<number | null>(null)
+const search = ref('')
+const page = ref(1)
+const size = ref(12)
 const total = ref(0)
+const loading = ref(true)
+const failed = ref(false)
+const results = ref<HTMLElement>()
+let pending = 0
+let timer: ReturnType<typeof setTimeout>
 
-const state = reactive({
-  size: 'default',
-  disabled: false,
-  background: false,
-  layout: 'total, sizes, prev, pager, next, jumper',
-  total: 0,
-  pageSizes: [12, 24, 36, 48],
+function reset() {
+  type.value = null
+  country.value = search.value = ''
+  page.value = 1
+}
+
+async function load() {
+  const id = ++pending
+  failed.value = false
+  loading.value = true
+  try {
+    const res = await getAllArtists({ pageNum: page.value, pageSize: size.value,
+      artistName: search.value.trim() || null, gender: type.value, area: country.value || null })
+    if (id !== pending) return
+    if (res.code !== 0 || !res.data) throw new Error()
+    artists.value = res.data.items ?? []
+    total.value = res.data.total ?? 0
+    results.value?.scrollTo(0, 0)
+  } catch {
+    if (id === pending) failed.value = true
+  } finally {
+    if (id === pending) loading.value = false
+  }
+}
+function queue() {
+  ++pending
+  clearTimeout(timer)
+  timer = setTimeout(load, 180)
+}
+watch([country, type, search, size], () => { page.value = 1; queue() })
+watch(page, queue)
+onActivated(() => {
+  getCountries().then(r => { countries.value = r.data || [] }).catch(() => { failed.value = true })
+  load()
 })
-
-const searchKeyword = ref('')
-const toggleMenu = (index: number) => {
-  categories.value[index].isOpen = !categories.value[index].isOpen
-}
-const handleSizeChange = () => {
-  currentPage.value = 1
-  handleGetArtistList()
-}
-const handleCurrentChange = () => {
-  handleGetArtistList()
-}
-
-const handleSubCategoryClick = (id: string, index: number) => {
-  if (index === 0) {
-    selectedGender.value = id
-  } else {
-    selectedArea.value = id
-  }
-  currentPage.value = 1
-  handleGetArtistList()
-}
-
-const handleGetArtistList = () => {
-  const params = {
-    pageNum: currentPage.value,
-    pageSize: pageSize.value,
-    name: null,
-    gender: selectedGender.value === '-1' ? null : categories.value[0].subCategories.find(item => item.id === selectedGender.value)?.value,
-    area: selectedArea.value === '-1' ? null : categories.value[1].subCategories.find(item => item.id === selectedArea.value)?.value
-  }
-
-  getAllArtists(params).then((res) => {
-    if (res.code === 0 && res.data) {
-      artistList.value = res.data.items.map(item => ({
-        artistId: item.artistId,
-        name: item.artistName,
-        picUrl: item.avatar,
-        alias: []
-      }))
-      total.value = res.data.total
-      state.total = res.data.total
-    } else {
-      ElNotification({
-        type: 'error',
-        message: 'Could not load artists',
-        duration: 2000,
-      })
-    }
-  })
-}
-
-const handleSearch = () => {
-  const params = {
-    pageNum: currentPage.value,
-    pageSize: pageSize.value,
-    artistName: searchKeyword.value || null,
-    gender: selectedGender.value === '-1' ? null : categories.value[0].subCategories.find(item => item.id === selectedGender.value)?.value,
-    area: selectedArea.value === '-1' ? null : categories.value[1].subCategories.find(item => item.id === selectedArea.value)?.value
-  }
-
-  getAllArtists(params).then((res) => {
-    if (res.code === 0 && res.data) {
-      artistList.value = res.data.items.map(item => ({
-        artistId: item.artistId,
-        name: item.artistName,
-        picUrl: item.avatar,
-        alias: []
-      }))
-      total.value = res.data.total
-      state.total = res.data.total
-    } else {
-      ElNotification({
-        type: 'error',
-        message: 'Could not load artists',
-        duration: 2000,
-      })
-    }
-  })
-}
-
-const handleReset = () => {
-  searchKeyword.value = ''
-  selectedGender.value = '-1'
-  selectedArea.value = '-1'
-  currentPage.value = 1
-  handleGetArtistList()
-}
-
-onMounted(() => {
-  handleGetArtistList()
-})
+onDeactivated(() => { clearTimeout(timer); ++pending })
 </script>
+
 <template>
-  <div class="flex h-full">
-    <div class="w-64 bg-background p-4">
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-semibold">Artist type</h2>
-        <button @click="handleReset"
-          class="inline-flex items-center text-sm text-muted-foreground hover:text-foreground">
-          <icon-bx:reset class="mr-1 h-4 w-4" />
-          Reset
-        </button>
-      </div>
-
-      <nav>
-        <div class="relative">
-          <icon-akar-icons:search
-            class="lucide lucide-search absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
-          <input v-model="searchKeyword" @keyup.enter="handleSearch"
-            class="flex h-10 rounded-lg border border-input transform duration-300 bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-0 pl-10 w-56"
-            placeholder="Search artists" />
-        </div>
-
-        <div class="mb-2 mt-4">
-          <button
-            class="inline-flex items-center justify-between gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 w-full"
-            @click="toggleMenu(0)">
-            {{ categories[0].name }}
-            <icon-tabler:chevron-right :style="{
-              transform: categories[0].isOpen ? 'rotate(90deg)' : 'rotate(0deg)',
-              transition: 'transform 0.3s ease',
-            }" />
-          </button>
-          <div v-show="categories[0].isOpen" class="ml-4 mt-1 space-y-1">
-            <button v-for="(subCategory, subIndex) in categories[0].subCategories" :key="subIndex"
-              @click="handleSubCategoryClick(subCategory.id, 0)"
-              class="inline-flex items-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:text-accent-foreground h-9 rounded-md px-3 w-48 justify-start"
-              :class="selectedGender === subCategory.id ? 'bg-activeMenuBg text-accent-foreground' : 'hover:bg-hoverMenuBg text-foreground'">
-              {{ subCategory.label }}
-            </button>
-          </div>
-        </div>
-        <div class="mb-2">
-          <button
-            class="inline-flex items-center justify-between gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 w-full"
-            @click="toggleMenu(1)">
-            {{ categories[1].name }}
-            <icon-tabler:chevron-right :style="{
-              transform: categories[1].isOpen ? 'rotate(90deg)' : 'rotate(0deg)',
-              transition: 'transform 0.3s ease',
-            }" />
-          </button>
-          <div v-show="categories[1].isOpen" class="ml-4 mt-1 space-y-1">
-            <button v-for="(subCategory, subIndex) in categories[1].subCategories" :key="subIndex"
-              @click="handleSubCategoryClick(subCategory.id, 1)"
-              class="inline-flex items-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 hover:text-accent-foreground h-9 rounded-md px-3 w-48 justify-start"
-              :class="selectedArea === subCategory.id ? 'bg-activeMenuBg text-accent-foreground' : 'hover:bg-hoverMenuBg text-foreground'">
-              {{ subCategory.label }}
-            </button>
-          </div>
-        </div>
-      </nav>
+  <section class="artists-page">
+    <div class="artist-heading">
+      <h1>Artists <small>{{ total }}</small></h1>
+      <input type="search" placeholder="Search artists" aria-label="Search artists" v-model="search" />
+      <select v-model="type" aria-label="Artist type">
+        <option v-for="item in artistTypes" :key="item.label" :value="item.value">{{ item.label }}</option>
+      </select>
+      <label>Country
+        <select v-model="country" aria-label="Country">
+          <option value="">All countries</option>
+          <option v-for="name in countries" :key="name" :value="name">{{ name }}</option>
+        </select>
+      </label>
+      <button class="reset" @click="reset">Reset</button>
     </div>
-    <main class="flex-1">
-      <div class="p-2 md:p-4 lg:p-6">
-        <div class="w-[86%] mx-auto">
-          <div class="grid grid-cols-4 gap-x-16 gap-y-8">
-            <div v-for="(artist, index) in artistList" :key="index"
-              class="group relative rounded-full text-card-foreground shadow-md hover:shadow-xl">
-              <button @click="router.push(`/artist/${artist.artistId}`)" class="w-full h-full overflow-hidden rounded-full">
-                <div class="w-full h-full relative">
-                  <el-image lazy :alt="artist.name"
-                    class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-110"
-                    :src="artist.picUrl + '?param=230y230'" />
-                  <div
-                    class="absolute inset-0 bg-black/40 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                  </div>
-                  <div
-                    class="absolute bottom-0 left-0 right-0 px-4 py-3 text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100 z-10">
-                    <h2 class="mb-1 text-xl font-semibold">{{ artist.name }}</h2>
-                    <p class="mb-2 text-sm" v-if="artist.alias && artist.alias.length > 0">
-                      {{ artist.alias.join() }}
-                    </p>
-                  </div>
-                </div>
-              </button>
-            </div>
-          </div>
-        </div>
+    <div ref="results" class="artist-results" :aria-busy="loading">
+      <p v-if="failed">Could not load artists. <button @click="load">Try again</button></p>
+      <div v-else-if="artists.length" class="artist-grid">
+        <router-link v-for="artist in artists" :key="artist.artistId" :to="'/artist/' + artist.artistId" class="artist">
+          <img v-if="artist.avatar" :src="artist.avatar" alt="" loading="lazy" />
+          <span v-else class="initial">{{ artist.artistName[0] }}</span>
+          <strong>{{ artist.artistName }}</strong>
+          <small>{{ artist.area || artistTypes.find(t => t.value === artist.gender && t.value !== null)?.label || 'Artist' }}</small>
+        </router-link>
       </div>
-      
-      <nav class="mx-auto flex w-full justify-center mt-6">
-        <el-pagination v-model:page-size="pageSize" v-model:currentPage="currentPage" v-bind="state"
-          @size-change="handleSizeChange" @current-change="handleCurrentChange" />
-      </nav>
-    </main>
-  </div>
+      <p v-else-if="loading">Loading artists…</p>
+      <p v-else>No artists match your filters. <button @click="reset">Clear filters</button></p>
+    </div>
+    <el-pagination v-if="total" v-model:current-page="page" v-model:page-size="size" :total="total"
+      :page-sizes="[12,24,36,48]" :pager-count="5" layout="prev, pager, next, sizes" />
+  </section>
 </template>
+
+<style scoped>
+.artists-page {display:flex;flex-direction:column;height:100%;padding:1.6rem 2rem 1rem;gap:1.4rem}
+.artist-heading,.artist-heading label {display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+h1 {font-size:1.8rem;font-weight:700;letter-spacing:-.04em;margin-right:auto}
+h1 small {font-size:.875rem;font-weight:500;letter-spacing:0;vertical-align:middle}
+.artist-heading label,small,.reset {font-size:.84rem;color:var(--subtle)}
+.artist-heading input,select {background:transparent;border:1px solid hsl(var(--border));border-radius:.7rem;padding:.65rem .8rem;font-size:.9rem;color:var(--ink);min-width:0}
+.artist-heading input {width:clamp(11rem,19vw,20rem)}
+.artist-results {min-height:0;overflow:auto;flex:1}
+.artist-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2rem 1.5rem;padding:.25rem .5rem 1.4rem}
+.artist {display:flex;align-items:center;flex-direction:column;text-align:center;font-size:.97rem;overflow-wrap:anywhere}
+.artist img,.initial {width:92%;max-width:204px;aspect-ratio:1;border-radius:50%;object-fit:cover;object-position:50% 32%;margin-bottom:1rem;transition:box-shadow .2s}
+.initial {display:grid;place-items:center;background:var(--tint);color:var(--accent);font-size:2rem}
+.artist:hover img,.artist:hover .initial {box-shadow:0 0 0 4px var(--highlight)}
+.artist small {margin-top:.15rem}
+.el-pagination {align-self:center;max-width:100%;flex-wrap:wrap;justify-content:center}
+button:hover,.artist-results button {color:var(--primary);text-decoration:underline}
+@media(max-width:1350px){.artist-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:970px){.artist-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.artists-page{padding:1rem}}
+@media(max-width:620px){.artist-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.artist-heading{gap:.45rem}.artists-page{gap:1rem}.artist-heading input{width:52%}.artist-heading label{font-size:0;gap:0}.artist-heading select{max-width:36vw}.el-pagination :deep(.el-pagination__sizes){display:none}}
+</style>

@@ -7,6 +7,7 @@
         <result column="songName" property="songName"/>
         <result column="artistName" property="artistName"/>
         <result column="album" property="album"/>
+        <result column="genres" property="genres"/>
         <result column="lyric" property="lyric"/>
         <result column="duration" property="duration"/>
         <result column="songCoverUrl" property="coverUrl"/>
@@ -26,6 +27,7 @@
         SELECT s.id           AS songId,
                s.name         AS songName,
                s.album        AS album,
+               s.style        AS genres,
                s.lyric        AS lyric,
                s.duration     AS duration,
                s.cover_url    AS songCoverUrl,
@@ -50,6 +52,7 @@
         s.id AS songId,
         s.name AS songName,
         s.album,
+        s.style AS genres,
         s.duration,
         s.cover_url AS coverUrl,
         s.audio_url AS audioUrl,
@@ -75,35 +78,6 @@
             AND s.album LIKE CONCAT('%', #{album}, '%')
         </if>
         ORDER BY u.create_time DESC
-    </select>
-
-    <select id="getFavoriteSongStyles" resultType="java.lang.Long">
-        SELECT g.style_id
-        FROM tb_genre g
-        WHERE g.song_id IN
-        <foreach item="item" collection="favoriteSongIds" open="(" separator="," close=")">
-            #{item}
-        </foreach>
-    </select>
-
-    <select id="getRecommendedSongsByStyles" resultType="com.discovify.model.vo.SongVO">
-        SELECT DISTINCT s.id AS songId, s.name AS songName, s.album,
-        s.duration, s.cover_url AS coverUrl, s.audio_url AS audioUrl,
-        s.release_time AS releaseTime, a.name AS artistName
-        FROM tb_song s
-        JOIN tb_genre g ON s.id = g.song_id
-        JOIN tb_style st ON g.style_id = st.id
-        LEFT JOIN tb_artist a ON s.artist_id = a.id
-        WHERE g.style_id IN
-        <foreach item="item" collection="sortedStyleIds" open="(" separator="," close=")">
-            #{item}
-        </foreach>
-        AND s.id NOT IN
-        <foreach item="item" collection="favoriteSongIds" open="(" separator="," close=")">
-            #{item}
-        </foreach>
-        ORDER BY s.release_time DESC
-        LIMIT #{limit}
     </select>
 
 </mapper>

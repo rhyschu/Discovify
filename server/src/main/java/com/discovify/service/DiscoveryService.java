@@ -17,6 +17,8 @@ import java.net.http.*;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.*;
 
 @Service
@@ -54,6 +56,10 @@ public class DiscoveryService {
     }
 
     public Map<String,Object> discover(Long userId, String intent) {
+        return discover(userId, intent, 0);
+    }
+
+    public Map<String,Object> discover(Long userId, String intent, int mix) {
         long started = System.nanoTime();
         List<Map<String,Object>> catalog = db.queryForList("""
             SELECT s.id AS songId,s.name AS songName,COALESCE(a.name,'Unknown artist') AS artistName,
@@ -80,13 +86,16 @@ public class DiscoveryService {
             "id", s.get("songId"), "title", s.get("songName"), "artist", s.get("artistName"), "album", s.get("album"), "genres", s.get("genres"))).toList();
         // Quantize age into daily buckets for stable caching. Profile/content changes change the key.
         List<Map<String,Object>> cacheEvents = events.stream().map(e -> Map.<String,Object>of("song_id",e.get("song_id"), "kind",e.get("kind"), "age_days",Math.floor(((Number)e.get("age_days")).doubleValue()))).toList();
-        Map<String,Object> payload = Map.of("catalog",payloadCatalog,"events",cacheEvents,"intent",intent,"limit",10);
+        // Only the four daily guest mixes need distinct cache entries.
+        long seed = events.isEmpty() && intent.isBlank() ? LocalDate.now(ZoneOffset.UTC).toEpochDay() * 4 + mix : 0;
+        Map<String,Object> payload = Map.of("catalog",payloadCatalog,"events",cacheEvents,
+                "intent",intent,"limit",10,"mix_seed",seed);
         Map<String,Object> answer = null;
         String cacheKey = null;
         boolean cached = false;
         try {
             String body = json.writeValueAsString(payload);
-            cacheKey = "discovify:discover:v1:" + userId + ":" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body.getBytes(StandardCharsets.UTF_8)));
+            cacheKey = "discovify:discover:v3:" + userId + ":" + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(body.getBytes(StandardCharsets.UTF_8)));
             try {
                 String hit = redis.opsForValue().get(cacheKey);
                 if (hit != null) { answer = json.readValue(hit, Map.class); cached = true; }
@@ -118,7 +127,9 @@ public class DiscoveryService {
                 songs.add(song);
             }
         }
-        if (songs.size()<Math.min(10,byId.keySet().stream().filter(id -> !excluded.contains(id)).count())) {
+        // Keep deliberate exclusions when the ranker returned a short list.
+        boolean canFill = intent.isBlank() || !answer.containsKey("recommendations");
+        if (canFill && songs.size()<Math.min(10,byId.keySet().stream().filter(id -> !excluded.contains(id)).count())) {
             answer.put("mode","fallback");
             Set<String> artists = new HashSet<>();
             for(int pass=0;pass<2 && songs.size()<10;pass++) for(var s:catalog) {

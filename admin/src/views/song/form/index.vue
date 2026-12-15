@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { catalogLabel } from "@/utils/catalogLabels";
+import { useGenres } from "@/api/genres";
 import { ref } from "vue";
 import ReCol from "@/components/ReCol";
 import { formRules } from "../utils/rule";
@@ -18,7 +19,7 @@ const props = withDefaults(defineProps<FormProps>(), {
   })
 });
 
-const styleOptions = ["Afrobeats", "Classical", "Country", "Easy Listening", "Electronic", "Hip-hop", "Pop", "Punk", "R&B", "Rock", "Soundtrack", "Traditional"];
+const styleOptions = useGenres();
 const ruleFormRef = ref();
 const newFormInline = ref(props.formInline);
 

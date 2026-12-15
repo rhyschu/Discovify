@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { discoverSongs, getBanner } from '@/api/system'
 import { UserStore } from '@/stores/modules/user'
 import { ElMessage } from 'element-plus'
@@ -8,18 +8,35 @@ import type { Song } from '@/api/interface'
 const user = UserStore()
 const songs = ref<Song[]>([])
 const banners = ref<{bannerId: number; bannerUrl: string}[]>([])
+const bannerHeight = ref('220px')
+const bannerArea = ref<HTMLElement>()
+const resize = new ResizeObserver(entries => {
+  bannerHeight.value = Math.max(60,Math.round(entries[0].contentRect.width*340/1500))+'px'
+})
+watch(bannerArea, el => { resize.disconnect(); if (el) resize.observe(el) }, {flush: 'post'})
+onUnmounted(() => resize.disconnect())
 const loading = ref(false)
 const failed = ref(false)
 const intent = ref('')
 const mode = ref('content')
 const personalized = ref(false)
+const sharedReason = computed(() => {
+  const reason = songs.value[0]?.recommendationReason
+  return mode.value === 'content' && reason && songs.value.every(song => song.recommendationReason === reason)
+    ? reason : ''
+})
 let requestId = 0
+let mix = 0
+function nextSelection() {
+  if (!personalized.value && !intent.value.trim()) mix = (mix + 1) % 4
+  refresh()
+}
 async function refresh() {
   const id = ++requestId
   loading.value = true
   failed.value = false
   try {
-    const result = await discoverSongs(intent.value)
+    const result = await discoverSongs(intent.value.trim(), mix)
     if (id !== requestId) return
     if (result.code !== 0) throw new Error(result.message)
     songs.value = Array.isArray(result.data?.songs) ? result.data.songs : []
@@ -31,7 +48,7 @@ async function refresh() {
     ElMessage.error('Could not load Discover. Please try again.')
   } finally { if (id === requestId) loading.value = false }
 }
-watch(() => user.userInfo?.token, () => { songs.value = []; intent.value = ''; refresh() })
+watch(() => user.userInfo?.token, () => { songs.value = []; intent.value = ''; mix = 0; refresh() })
 onMounted(async () => {
   refresh()
   try {
@@ -42,32 +59,23 @@ onMounted(async () => {
 </script>
 <template>
   <div class="discover-page">
-    <section class="discovery-hero">
-      <div class="hero-copy">
-        <span class="eyebrow">A little familiar. Something new.</span>
-        <h1>Your next<br><em>favorite sound.</em></h1>
-        <p>Start with what you love. Find something worth playing again.</p>
-        <router-link to="/library" class="primary-link">Explore the library <span aria-hidden="true">↗</span></router-link>
-      </div>
-      <div class="hero-record" aria-hidden="true"><div class="record-label">d<span>discovify</span></div></div>
-    </section>
     <section class="discover-section" aria-labelledby="discover-title">
-      <div class="section-heading"><div><span class="eyebrow">Made for your curiosity</span><h2 id="discover-title">Discover</h2>
+      <div class="section-heading"><div><h1 id="discover-title">Discover</h1>
       <p>{{ personalized ? 'Inspired by your recent listening and liked songs.' : 'Explore the catalog. Sign in and listen or like songs to shape your discoveries.' }}</p></div>
-      <button class="secondary-button" :disabled="loading" @click="refresh">{{ loading ? 'Finding tracks…' : 'Refresh selection' }}</button></div>
+      <button class="secondary-button" :disabled="loading" @click="nextSelection">{{ loading ? 'Finding tracks…' : 'Refresh selection' }}</button></div>
       <form class="discovery-request" @submit.prevent="refresh">
         <label for="discovery-intent">What would you like to hear?</label>
-        <div><input id="discovery-intent" v-model="intent" maxlength="200" placeholder="An artist, a genre, or something you want to explore" /><button class="secondary-button" :disabled="loading">Find my mix</button></div>
-        <p role="status">{{ mode === 'agent' ? 'AI-curated from playable tracks in your library.' : mode === 'fallback' ? 'Showing a library mix while personalized curation is unavailable.' : 'Selected from the catalog for you.' }}</p>
+        <div><input id="discovery-intent" v-model="intent" maxlength="200" placeholder="Artist, genre, song, or a request" /><button class="secondary-button" :disabled="loading">Find my mix</button></div>
+        <p role="status">{{ mode === 'agent' ? 'AI-curated from playable tracks in your library.' : mode === 'fallback' ? 'Showing a library mix while personalized curation is unavailable.' : sharedReason || 'Selected from the catalog for you.' }}</p>
       </form>
       <div v-if="loading && !songs.length" class="empty-state" role="status">Finding your next listen…</div>
       <div v-else-if="failed && !songs.length" class="empty-state"><p>Discover is temporarily unavailable.</p><button class="secondary-button" @click="refresh">Try again</button></div>
       <div v-else-if="!songs.length" class="empty-state">No tracks yet. Check back soon.</div>
-      <Table v-else :data="songs" />
+      <Table v-else :data="songs" :show-reasons="!sharedReason" />
     </section>
-    <section v-if="banners.length" class="featured-section" aria-label="Featured artwork">
+    <section ref="bannerArea" v-if="banners.length" class="featured-section" aria-label="Featured artwork">
       <div class="section-heading"><h2>In the spotlight</h2></div>
-      <el-carousel :interval="5000" height="220px" indicator-position="outside">
+      <el-carousel :interval="5000" :height="bannerHeight" indicator-position="outside">
         <el-carousel-item v-for="banner in banners" :key="banner.bannerId"><img :src="banner.bannerUrl" alt="Featured music artwork" class="spotlight-image" /></el-carousel-item>
       </el-carousel>
     </section>
@@ -75,6 +83,8 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.discover-section > .section-heading { margin-top: 0; }
+.featured-section .spotlight-image { object-fit:contain; }
 .discovery-request { margin: 0 0 24px; }
 .discovery-request label { display: block; font-size: 14px; margin-bottom: 8px; }
 .discovery-request > div { display: flex; gap: 12px; }

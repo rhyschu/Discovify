@@ -4,6 +4,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import java.time.Duration;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -16,12 +18,13 @@ public class RedisConnectionTest {
 
     @Test
     public void testRedisConnection() {
-        String key = "testKey";
-        String value = "testValue";
-        stringRedisTemplate.opsForValue().set(key, value);
-        String retrievedValue = stringRedisTemplate.opsForValue().get(key);
-        assertEquals(value, retrievedValue, "RedisConnection successful; values match");
-        stringRedisTemplate.delete(key);
+        String key = "discovify:test:" + UUID.randomUUID();
+        try {
+            stringRedisTemplate.opsForValue().set(key, "testValue", Duration.ofMinutes(1));
+            assertEquals("testValue", stringRedisTemplate.opsForValue().get(key));
+        } finally {
+            stringRedisTemplate.delete(key);
+        }
         assertNull(stringRedisTemplate.opsForValue().get(key), "Test key deleted");
     }
 

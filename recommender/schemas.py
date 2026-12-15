@@ -26,6 +26,7 @@ class RecommendRequest(StrictModel):
     events: list[Event] = Field(default_factory=list, max_length=1000)
     intent: str = Field(default="", max_length=200)
     limit: int = Field(default=10, ge=1, le=20)
+    mix_seed: int = Field(default=0, ge=0)
 
 
 class Choice(StrictModel):

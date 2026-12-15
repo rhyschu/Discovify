@@ -48,5 +48,7 @@ export interface SettingState {
 /* ThemeState */
 export interface ThemeState {
   isDark: boolean 
-  primary: string // Accent color
+  palette: string
+  font: string
+  fontSize: number
 }

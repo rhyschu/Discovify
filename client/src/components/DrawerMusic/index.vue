@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import Left from './left.vue'
 import Right from './right.vue'
-import { useDark, useToggle } from '@vueuse/core'
 import { useDateFormat, useNow } from '@vueuse/core'
 import { getSongDetail } from '@/api/system'
 import type { SongDetail } from '@/api/interface'
@@ -14,23 +13,13 @@ const theme = themeStore()
 const showDrawer = defineModel<boolean>()
 const songDetail = ref<SongDetail | null>(null)
 
-const isDark = useDark({
-  selector: 'html',
-  attribute: 'class',
-  valueDark: 'dark',
-  valueLight: 'light',
-})
-const toggleDark = useToggle(isDark)
-const toggleMode = () => {
-  theme.setDark(!isDark.value)
-  toggleDark()
-}
 const { currentTrack } = useAudioPlayer()
 watch(() => currentTrack.value.id, async (newId) => {
+  songDetail.value = null
   if (newId) {
     try {
       const res = await getSongDetail(Number(newId))
-      if (res.code === 0 && res.data) {
+      if (currentTrack.value.id === newId && res.code === 0 && res.data) {
         const songData = res.data as unknown as SongDetail
         if (
           'songId' in songData &&
@@ -68,25 +57,32 @@ provide('songDetail', songDetail)
         </div>
       </div>
     </template>
-    <main class="flex h-full">
-      <div class="flex w-full flex-1">
-        <div class="w-1/2">
-          <Left />
-        </div>
-        <div class="w-1/2 relative">
-          <Right />
-        </div>
-      </div>
+    <main class="song-layout">
+      <Left />
+      <Right />
     </main>
     <template #footer>
       <div class="flex justify-end gap-2">
-        <el-switch v-model="theme.isDark" @change="toggleMode" active-text="Dark mode" />
+        <el-switch v-model="theme.isDark" active-text="Dark mode" />
       </div>
     </template>
   </el-drawer>
 </template>
 
 <style scoped>
+.song-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: 100%;
+}
+@media (max-width: 1040px) {
+  .song-layout {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    row-gap: 1.5rem;
+  }
+}
+
 .drawer-bg {
   background-image: var(--track-cover-url);
   background-size: cover;

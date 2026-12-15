@@ -9,7 +9,6 @@ import com.discovify.model.entity.Admin;
 import com.discovify.result.Result;
 import com.discovify.service.IAdminService;
 import com.discovify.util.JwtUtil;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -29,25 +28,8 @@ public class AdminServiceImpl extends ServiceImpl<AdminMapper, Admin> implements
     private StringRedisTemplate stringRedisTemplate;
 
     @Override
-    public Result register(AdminDTO adminDTO) {
-        Admin admin = adminMapper.selectOne(new QueryWrapper<Admin>().eq("username", adminDTO.getUsername()));
-        if (admin != null) {
-            return Result.error(MessageConstant.USERNAME + MessageConstant.ALREADY_EXISTS);
-        }
-
-        String passwordMD5 = DigestUtils.md5DigestAsHex(adminDTO.getPassword().getBytes());
-        Admin adminRegister = new Admin();
-        adminRegister.setUsername(adminDTO.getUsername()).setPassword(passwordMD5);
-
-        if (adminMapper.insert(adminRegister) == 0) {
-            return Result.error(MessageConstant.REGISTER + MessageConstant.FAILED);
-        }
-        return Result.success(MessageConstant.REGISTER + MessageConstant.SUCCESS);
-    }
-
-    @Override
     public Result login(AdminDTO adminDTO) {
-        Admin admin = adminMapper.selectOne(new QueryWrapper<Admin>().eq("username", adminDTO.getUsername()));
+        Admin admin = adminMapper.forLogin(adminDTO.getUsername());
         if (admin == null) {
             return Result.error(MessageConstant.USERNAME + MessageConstant.ERROR);
         }

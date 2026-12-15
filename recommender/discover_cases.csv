@@ -1,0 +1,101 @@
+﻿id,group,query,artist,title,genre,album,exclude_artist,review
+1,artist,Bob Dylan,Bob Dylan,,,,,
+2,artist,Norah Jones,Norah Jones,,,,,
+3,artist,LINKIN PARK,LINKIN PARK,,,,,
+4,artist,deadmau5,deadmau5,,,,,
+5,artist,蔡琴,蔡琴,,,,,
+6,artist,MyGO!!!!!,MyGO!!!!!,,,,,
+7,title,Billie Jean,,Billie Jean,,,,
+8,title,Smells Like Teen Spirit,,Smells Like Teen Spirit,,,,
+9,title,Wonderwall,,Wonderwall,,,,
+10,title,Fix You,,Fix You,,,,
+11,title,12:51,,12:51,,,,
+12,title,被遗忘的时光,,被遗忘的时光,,,,
+13,artist typo,Micheal Jackson,Michael Jackson,,,,,
+14,artist typo,Led Zepplin,Led Zeppelin,,,,,
+15,artist typo,Greenday,Green Day,,,,,
+16,artist typo,Beyonce,Beyoncé,,,,,
+17,artist typo,罗大右,罗大佑,,,,,
+18,title typo,Billy Jean,,Billie Jean,,,,
+19,title typo,Smells Like Teen Sprit,,Smells Like Teen Spirit,,,,
+20,title typo,dont know why,,Don't Know Why,,,,
+21,title typo,Nubm,,Numb,,,,
+22,title typo,光阴的故是,,光阴的故事,,,,
+23,version,Creep by Radiohead,Radiohead,Creep,,,,
+24,version,Stone Temple Pilots creep,Stone Temple Pilots,Creep,,,,
+25,version,1981 Green Day,Green Day,1981,,,,
+26,version,deadmau5 - 1981,deadmau5,1981,,,,
+27,genre,Jazz,,,Jazz,,,
+28,genre,R&B,,,R&B,,,
+29,album,Nevermind,,,,Nevermind,,
+30,album,Undertale Soundtrack,,,,Undertale Soundtrack,,
+31,style,a relaxed jazz song,,,Jazz,,,relaxed
+32,style,upbeat jazz for cooking dinner,,,Jazz,,,lively
+33,style,slow jazz for a late-night drive,,,Jazz,,,"slow, late-night atmosphere"
+34,style,some jazz for a quiet Sunday brunch,,,Jazz,,,quiet background
+35,style,a jazz duet for date night,,,Jazz,,,duet and romantic feel
+36,style,high-energy rock for my last mile,,,Rock,,,sustained energy
+37,style,soft rock for a rainy afternoon,,,Rock,,,gentle
+38,style,classic rock for a long road trip,,,Rock,,,"classic rock, driving"
+39,style,a rock song with a big guitar solo,,,Rock,,,audible guitar solo
+40,style,rock I can sing along to with friends,,,Rock,,,singable chorus
+41,style,upbeat pop for my morning commute,,,Pop,,,upbeat
+42,style,sad pop for getting over a breakup,,,Pop,,,"sad, breakup theme"
+43,style,catchy pop for a karaoke night,,,Pop,,,memorable melody
+44,style,a mellow pop song to wind down after work,,,Pop,,,calm
+45,style,pop that makes me want to dance while cleaning,,,Pop,,,danceable
+46,style,acoustic folk for a campfire,,,Folk,,,acoustic feel
+47,style,quiet folk music for reading,,,Folk,,,low intensity
+48,style,a folk song that tells a story,,,Folk,,,narrative lyrics
+49,style,bright folk for a Saturday walk,,,Folk,,,cheerful
+50,style,something nostalgic and folky for the train home,,,Folk,,,nostalgic
+51,style,electronic music I can code to,,,Electronic,,,focus
+52,style,fast electronic tracks for a spin class,,,Electronic,,,"fast, high energy"
+53,style,chill electronic music for a night flight,,,Electronic,,,calm
+54,style,electronic music with a slow build and a big drop,,,Electronic,,,build and drop
+55,style,dreamy electronic sounds for stargazing,,,Electronic,,,dreamy
+56,style,smooth R&B for a dinner date,,,R&B,,,smooth and romantic
+57,style,late-night rnb for a quiet train ride,,,R&B,,,laid-back
+58,style,upbeat rhythm and blues for a sunny morning,,,R&B,,,upbeat
+59,style,heavy metal for lifting weights,,,Metal,,,intense
+60,style,a metal song with a slow intro,,,Metal,,,slow opening
+61,style,fast punk for skateboarding,,,Punk,,,fast
+62,style,something punk to wake me up,,,Punk,,,energetic
+63,style,laid-back reggae for the beach,,,Reggae,,,laid-back
+64,style,reggae for a summer barbecue with friends,,,Reggae,,,"social, upbeat"
+65,style,a video game soundtrack for studying,,,Soundtrack,,,game origin and focus
+66,style,a dramatic soundtrack for the final scene of a movie,,,Soundtrack,,,dramatic feel
+67,style,dance music for a house party,,,Dance,,,danceable
+68,style,dance tracks for a warm-up before running,,,Dance,,,steady beat
+69,style,an alternative song for walking alone at night,,,Alternative,,,introspective
+70,style,hard rock for a tough gym session,,,Hard Rock,,,high energy
+71,style,一首轻松的爵士乐,,,Jazz,,,relaxed
+72,style,给我来点适合跑步的摇滚,,,Rock,,,running pace
+73,style,适合下雨天听的舒缓民谣,,,Folk,,,gentle
+74,style,来点适合学习的游戏原声,,,Soundtrack,,,game origin and focus
+75,style,周五晚上想听点有节奏的电子乐,,,Electronic,,,rhythmic
+76,style,想听适合失恋后一个人听的流行歌,,,Pop,,,breakup theme
+77,style,自驾游路上听的乡村音乐,,,Country,,,road trip fit
+78,style,打篮球热身的时候听的嘻哈,,,Hip-hop,,,energy and rhythm
+79,style,圣诞节和家人吃饭时放的节日音乐,,,Holiday,,,family holiday fit
+80,style,适合和朋友跳舞的舞曲,,,Dance,,,danceable
+81,constraint,"relaxing jazz for dinner, but no Ray Charles",,,Jazz,,Ray Charles,relaxed
+82,constraint,road trip rock without Led Zeppelin,,,Rock,,Led Zeppelin,road trip fit
+83,constraint,gym music like Metallica by another artist,,,Metal,,Metallica,"similarity to reference, high intensity"
+84,constraint,I like Nirvana. Give me a different band for my commute.,,,Alternative,,Nirvana,similarity to reference
+85,constraint,"happy pop for a party, no Michael Jackson",,,Pop,,Michael Jackson,happy and danceable
+86,constraint,campfire folk without Bob Dylan,,,Folk,,Bob Dylan,campfire fit
+87,constraint,"electronic music for working out, but skip deadmau5",,,Electronic,,deadmau5,energy
+88,constraint,"fast punk for running, no Green Day",,,Punk,,Green Day,fast
+89,constraint,开车听的摇滚，不要 Pearl Jam,,,Rock,,Pearl Jam,driving
+90,constraint,轻松一点的流行歌，别放蔡琴,,,Pop,,蔡琴,relaxed
+91,open,something quiet for reading before bed,,,,,,"low intensity, no disruptive changes"
+92,open,music that feels like driving home at 2 a.m.,,,,,,late-night atmosphere
+93,open,give me a song to cheer me up after a rough day,,,,,,uplifting feel
+94,open,a song that starts slow and builds up,,,,,,audible build
+95,open,I need background music for deep work,,,,,,low distraction
+96,open,play something that feels like the last day of summer,,,,,,nostalgic mood
+97,open,适合下雨天一个人听的歌,,,,,,reflective mood
+98,open,来一首能让我早上立刻清醒的歌,,,,,,energetic
+99,open,想听一首适合毕业典礼结束时放的歌,,,,,,farewell atmosphere
+100,open,做饭的时候想听点轻快的,,,,,,lighthearted

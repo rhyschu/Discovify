@@ -19,7 +19,8 @@ public interface SongMapper extends BaseMapper<Song> {
                 SELECT 
                     s.id AS songId, 
                     s.name AS songName, 
-                    s.album, 
+                    s.album,
+                    s.style AS genres,
                     s.duration, 
                     s.cover_url AS coverUrl, 
                     s.audio_url AS audioUrl, 
@@ -79,30 +80,11 @@ public interface SongMapper extends BaseMapper<Song> {
                                               @Param("songName") String songName,
                                               @Param("album") String album,
  @Param("sortBy") String sortBy, @Param("sortOrder") String sortOrder);
-    @Select("""
-                SELECT 
-                    s.id AS songId, 
-                    s.name AS songName, 
-                    s.album, 
-                    s.duration, 
-                    s.cover_url AS coverUrl, 
-                    s.audio_url AS audioUrl, 
-                    s.release_time AS releaseTime, 
-                    a.name AS artistName
-                FROM tb_song s
-                LEFT JOIN tb_artist a ON s.artist_id = a.id
-                ORDER BY RAND() LIMIT 20
-            """)
-    List<SongVO> getRandomSongsWithArtist();
+
     SongDetailVO getSongDetailById(Long songId);
     IPage<SongVO> getSongsByIds(Page<SongVO> page, @Param("userId") Long userId,
                                 @Param("songIds") List<Long> songIds,
                                 @Param("songName") String songName,
                                 @Param("artistName") String artistName,
                                 @Param("album") String album);
-    List<Long> getFavoriteSongStyles(@Param("favoriteSongIds") List<Long> favoriteSongIds);
-    List<SongVO> getRecommendedSongsByStyles(@Param("sortedStyleIds") List<Long> sortedStyleIds,
-                                             @Param("favoriteSongIds") List<Long> favoriteSongIds,
-                                             @Param("limit") int limit);
-
 }

@@ -24,6 +24,15 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
 
     @Autowired
     private CommentMapper commentMapper;
+    @Autowired
+    private com.discovify.mapper.PlaylistMapper playlistMapper;
+
+    private boolean visible(Comment comment) {
+        if (comment == null) return false;
+        if (comment.getPlaylistId() == null) return true;
+        Map<String, Object> claims = ThreadLocalUtil.get();
+        return playlistMapper.visible(comment.getPlaylistId(), TypeConversionUtil.toLong(claims.get(JwtClaimsConstant.USER_ID)));
+    }
 
     @Override
     @CacheEvict(cacheNames = "songCache", allEntries = true)
@@ -51,6 +60,8 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
         Long userId = TypeConversionUtil.toLong(userIdObj);
 
         Comment comment = new Comment();
+        if (!playlistMapper.visible(commentPlaylistDTO.getPlaylistId(), userId))
+            return Result.error("Playlist not found.");
         comment.setUserId(userId).setPlaylistId(commentPlaylistDTO.getPlaylistId())
                 .setContent(commentPlaylistDTO.getContent()).setType(1)
                 .setCreateTime(LocalDateTime.now()).setLikeCount(0L);
@@ -65,7 +76,7 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
     @CacheEvict(cacheNames = {"songCache", "playlistCache"}, allEntries = true)
     public Result likeComment(Long commentId) {
         Comment comment = commentMapper.selectById(commentId);
-        if (comment == null) {
+        if (!visible(comment)) {
             return Result.error(MessageConstant.NOT_FOUND);
         }
         if (comment.getLikeCount() == null) {
@@ -83,7 +94,7 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
     @CacheEvict(cacheNames = {"songCache", "playlistCache"}, allEntries = true)
     public Result cancelLikeComment(Long commentId) {
         Comment comment = commentMapper.selectById(commentId);
-        if (comment == null) {
+        if (!visible(comment)) {
             return Result.error(MessageConstant.NOT_FOUND);
         }
         if (comment.getLikeCount() == null) {
@@ -105,7 +116,7 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
         Long userId = TypeConversionUtil.toLong(userIdObj);
 
         Comment comment = commentMapper.selectById(commentId);
-        if (comment == null) {
+        if (!visible(comment)) {
             return Result.error(MessageConstant.NOT_FOUND);
         }
         if (!Objects.equals(comment.getUserId(), userId)) {

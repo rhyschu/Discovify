@@ -18,7 +18,6 @@ import java.util.List;
 public interface ISongService extends IService<Song> {
     Result<PageResult<SongVO>> getAllSongs(SongDTO songDTO, HttpServletRequest request);
     Result<PageResult<SongAdminVO>> getAllSongsByArtist(SongAndArtistDTO songDTO);
-    Result<List<SongVO>> getRecommendedSongs(HttpServletRequest request);
     Result<SongDetailVO> getSongDetail(Long songId, HttpServletRequest request);
     Result<Long> getAllSongsCount(String style);
     Result addSong(SongAddDTO songAddDTO);

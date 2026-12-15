@@ -28,12 +28,13 @@ public class Admin implements Serializable {
 
     @NotBlank(message = MessageConstant.USERNAME + MessageConstant.NOT_NULL)
     @Pattern(regexp = "^[a-zA-Z0-9_-]{4,16}$", message = MessageConstant.USERNAME + MessageConstant.FORMAT_ERROR)
+    @TableField(exist = false)
+    private String password;
+
     @TableField("username")
     private String username;
 
-    @NotBlank(message = MessageConstant.PASSWORD + MessageConstant.NOT_NULL)
-    @Pattern(regexp = "^(?![0-9]+$)(?![a-zA-Z]+$)[0-9A-Za-z\\W]{8,18}$", message = MessageConstant.PASSWORD + MessageConstant.FORMAT_ERROR)
-    @TableField("password")
-    private String password;
+    @TableField("user_id")
+    private Long userId;
 
 }

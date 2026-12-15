@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
+
 import ReCol from "@/components/ReCol";
 import { useDark } from "./utils";
 import { ReNormalCountTo } from "@/components/ReCountTo";
-import { ChartBar, ChartLine, ChartPie1, ChartPie2 } from "./components/charts";
+import { ChartBar, ChartPie2 } from "./components/charts";
 import useChartData from "./hooks/useChartData";
 import GroupLine from "@iconify-icons/ri/group-line";
 import Artist from "@iconify-icons/ri/mic-fill";
@@ -16,42 +16,7 @@ defineOptions({
 
 const { isDark } = useDark();
 
-const {
-  userCount,
-  artistCount,
-  songCount,
-  playlistCount,
-  popCount,
-  classicCount,
-  hiphopCount,
-  rockCount,
-  electronicCount,
-  jazzCount,
-  lightCount,
-  countAmerica,
-  countChina,
-  countKorea,
-  countJapan,
-  countGermany,
-  countBritain,
-  maleCount,
-  femaleCount
-} = useChartData();
-
-const pieChartData1 = ref([
-  { value: popCount, name: "Pop" },
-  { value: classicCount, name: "Classical" },
-  { value: hiphopCount, name: "Hip-hop" },
-  { value: rockCount, name: "Rock" },
-  { value: electronicCount, name: "Electronic" },
-  { value: jazzCount, name: "R&B" },
-  { value: lightCount, name: "Easy listening" }
-]);
-
-const pieChartData2 = ref([
-  { value: maleCount, name: "Male" },
-  { value: femaleCount, name: "Female" }
-]);
+const {userCount, artistCount, songCount, playlistCount, genres, areaCounts, genderCounts} = useChartData();
 </script>
 
 <template>
@@ -104,7 +69,7 @@ const pieChartData2 = ref([
                 :endVal="userCount"
               />
             </div>
-            
+
           </div>
         </el-card>
       </re-col>
@@ -155,7 +120,7 @@ const pieChartData2 = ref([
                 :endVal="artistCount"
               />
             </div>
-            
+
           </div>
         </el-card>
       </re-col>
@@ -202,7 +167,7 @@ const pieChartData2 = ref([
                 :endVal="songCount"
               />
             </div>
-            
+
           </div>
         </el-card>
       </re-col>
@@ -249,7 +214,7 @@ const pieChartData2 = ref([
                 :endVal="playlistCount"
               />
             </div>
-            
+
           </div>
         </el-card>
       </re-col>
@@ -276,7 +241,13 @@ const pieChartData2 = ref([
             <span class="text-md font-medium">Genre distribution</span>
           </div>
           <div class="flex justify-between items-start mt-3">
-            <ChartPie1 :chartData="pieChartData1" />
+            <div class="genre-list">
+              <div v-for="genre in genres" :key="genre.name" class="genre-row">
+                <span>{{ genre.name }}</span>
+                <progress :value="genre.songs" :max="songCount || 1" />
+                <span>{{ genre.songs }}</span>
+              </div>
+            </div>
           </div>
         </el-card>
       </re-col>
@@ -303,16 +274,7 @@ const pieChartData2 = ref([
             <span class="text-md font-medium">Artists by country</span>
           </div>
           <div class="flex justify-between items-start mt-3">
-            <ChartBar
-              :barChartData="[
-                countAmerica,
-                countChina,
-                countKorea,
-                countJapan,
-                countGermany,
-                countBritain
-              ]"
-            />
+            <ChartBar v-if="areaCounts.length" :barChartData="areaCounts" />
           </div>
         </el-card>
 
@@ -321,7 +283,7 @@ const pieChartData2 = ref([
             <span class="text-md font-medium">Artist type distribution</span>
           </div>
           <div class="flex justify-between items-start mt-3">
-            <ChartPie2 :chartData="pieChartData2" />
+            <ChartPie2 v-if="genderCounts.length" :chartData="genderCounts" />
           </div>
         </el-card>
       </re-col>
@@ -330,6 +292,9 @@ const pieChartData2 = ref([
 </template>
 
 <style lang="scss" scoped>
+.genre-list { width: 100%; max-height: 310px; overflow: auto; }
+.genre-row { display:grid; grid-template-columns: 125px 1fr 36px; gap:12px; align-items:center; margin: 8px 0; }
+.genre-row progress { width:100%; accent-color:#25866d; }
 :deep(.el-card) {
   --el-card-border-color: none;
 

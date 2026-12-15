@@ -1,43 +1,58 @@
 # Discovify
 
-A music discovery application with a Vue3 user client, a Vue3 administration studio, and a Java 21 / Spring Boot API. The homepage Discover section recommends individual songs using recent listening and favorites. Explicit listening requests use a LangGraph agent with read-only catalog tools, grounded responses and deterministic fallback. OpenAI is the default model provider, with DeepSeek available as an alternative. See [recommendation service setup](recommender/README.md).
+Discovify is a web music player for exploring a shared catalog. Start with a song you know, browse an artist’s songs, or describe what you want to hear next. Every suggestion links back to a recording in the catalog.
 
-## Local services
+## Start listening
 
-Run MySQL on port 3306, the `discovify-redis` Docker container on 6379, and MinIO on 9000 before starting the API. Docker Desktop must be running for the Redis container. The database is `discovify`; the media bucket is `discovify-data`.
+Open the listener site in your browser. On a running local installation, use [localhost:8090](http://localhost:8090). If you are setting up Discovify for the first time, follow the [installation guide](docs/setup.md).
 
-From the project root, start MinIO in its own terminal:
+1. Open **Library** and select a song title to play it. Change the sort field to **Artist**, **Song title**, or **Album** to browse in either direction.
+2. Use the player at the bottom to pause, seek, change the volume, or move through the songs on the current page. Open the track panel for details and available lyrics.
+3. Browse **Artists** or **Playlists** to start a different queue. Select the heart beside a song to save it after signing in.
 
-```ps
-.\minio\bin\minio.exe server "$PWD\minio\data" --console-address :9001
-```
+## Make it yours
 
-In another terminal:
+- **Artists** combines name search, artist type and Country. Open a profile to see the artist’s songs and the source of a credited photo. Some collaborative credits use initials.
+- **Settings** lets you switch between light and dark, choose an accent and font, and change text size. These preferences stay in your browser.
+- Sign in and open **Playlists → New playlist**. Search by song title and choose **Add**. A new playlist starts private. Turn on **Public** to let other listeners open it and save it to Favorites. Use **My playlists → Edit playlist** to change the selection or visibility. Only the creator can edit a playlist.
 
-```ps
-cd server
-.\mvnw.cmd spring-boot:run '-Dspring-boot.run.arguments=--spring.profiles.active=local'
-```
+## Find your next track
 
-Start each frontend in its own terminal with `pnpm dev` inside `client` or `admin`. For personalized Discover, also run `.\recommender\start.ps1` from the project root (port 8091). Use the URL printed by Vite. The default API is http://localhost:8080; `VITE_API_BASE_URL` overrides it. Personal database, MinIO and SMTP values belong only in ignored `server/application-local.yml`; model credentials belong in ignored root `.env.local`. Never commit these files.
+Open **Discover** to see ten suggestions. If you have no listening history or likes yet, leave the request empty and use **Refresh selection** to cycle through four daily mixes. Each mix gives different artists a turn before repeating one.
 
-## Personalization
+Type a request into **What would you like to hear?** Try “Rock songs by different artists” or the name of an artist you enjoy. Choose **Find my mix**. For the best results, name an artist, genre, title, or album in this library.
 
-- New d-shaped music-note logo over a faint globe network, shared by both frontends.
-- English application text and controls; original music titles, lyrics and user content are preserved.
-- Discover replaces the similar-song section; the daily playlist section has been removed from the homepage.
-- Library supports title, artist and album sorting in both directions across all pages. Artist ascending is the default.
-- Regional genre variants are consolidated into language-independent genres such as Pop, Rock and Electronic.
-- Java packages, Maven artifact, frontend packages, cache namespaces, database and media bucket use Discovify naming.
+Sign in to personalize Discover. Your likes and recent listening help shape the selection. A song you already liked or played recently can disappear from recommendations. You can still find it under **Library** or **Liked songs**. A small collection may produce just a few suggestions.
 
-Each component retains upstream license attribution in THIRD_PARTY_NOTICES.md.
+## Common questions
 
-## Model providers
+**Do I need a music subscription?**
 
-The recommendation service supports independent DeepSeek and OpenAI configurations in ignored root `.env.local`. Set `MODEL_PROVIDER=openai` (default) or `MODEL_PROVIDER=deepseek`, configure the corresponding key, and restart the Python service. See [provider configuration](recommender/README.md#model-provider-configuration). Media files, MinIO binaries/data, local credentials, dependencies and build outputs are excluded from this source repository. Retain third-party notices when redistributing.
+You can play the recordings hosted by this Discovify installation directly in your browser. You do not need iTunes running or an Apple Music account.
 
-## Private configuration and commits
+**Why is a song missing?**
 
-Use root `.env.local` for real provider keys. This file is ignored and never uploaded. Root `.env.example` contains the matching fields with empty API keys. Leave real keys in place during commits and upload only the blank template; no temporary deletion/restoration is needed.
+An imported library entry can identify a song without containing its audio. Only a recording supplied by the catalog owner can play here. Check the spelling and try searching by title.
 
-For a fresh admin checkout, copy `admin/.env.example` to `admin/.env` for its non-secret frontend settings. On Windows, prefer `pnpm run build`; when using npm, run the equivalent admin build as `$env:NODE_OPTIONS="--max-old-space-size=8192"; node node_modules/vite/bin/vite.js build` because the original script uses POSIX environment-assignment syntax.
+**Why does a track appear but fail to start?**
+
+Try another track. If just one fails, tell the catalog owner its title and artist. If every track fails, the audio server may be unreachable even when the rest of the site loads.
+
+**What happens to my request?**
+
+If the operator enables AI ranking, the configured provider may receive your request, summarized musical preferences and candidate metadata. Avoid entering private information. You can browse and play music without writing a request.
+
+## For catalog owners and developers
+
+- [Set up and run Discovify](docs/setup.md)
+- [Follow a request through the system](docs/architecture.md)
+- [Import recordings and refresh an exported library](docs/library.md)
+- [Understand and adjust multi-label genres](docs/genres.md)
+- [Trace browser playback, queues and listening events](docs/playback.md)
+- [Understand retrieval, AI ranking and fallback](docs/discovery.md)
+- [Manage accounts, media and playlists in Studio](docs/studio.md)
+- [Understand artist matching and photo refresh](docs/artists.md)
+- [Verify a change and prepare a release](docs/verification.md)
+- [Run a release preview and follow a deployment](docs/delivery.md)
+
+[Third-party notices](docs/notices.md)

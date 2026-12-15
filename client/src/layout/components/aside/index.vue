@@ -72,7 +72,7 @@ watch(
                 'bg-activeMenuBg': route.path === `/playlist/${item.id}`,
                 'hover:bg-hoverMenuBg': route.path !== `/playlist/${item.id}`,
               }" @click="router.push(`/playlist/${item.id}`)">
-              <el-image lazy :src="item.coverImgUrl + '?param=50y50'" class="w-10 h-10 rounded-md flex-shrink-0"
+              <el-image lazy :src="item.coverImgUrl" class="w-10 h-10 rounded-md flex-shrink-0"
                 :alt="item.name" />
               <div class="flex-1 min-w-0">
                 <span class="line-clamp-2 text-sm leading-normal">{{ item.name }}</span>

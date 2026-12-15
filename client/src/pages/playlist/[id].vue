@@ -8,7 +8,21 @@ import { useFavoriteStore } from '@/stores/modules/favorite'
 import { ElMessage } from 'element-plus'
 import { UserStore } from '@/stores/modules/user'
 
+import PlaylistEditor from './PlaylistEditor.vue'
+const router = useRouter()
 const route = useRoute()
+const editor = ref<InstanceType<typeof PlaylistEditor>>()
+const editable = ref(false)
+const published = ref(false)
+const missing = ref(false)
+const reload = ref(0)
+let revision = 0
+function editPlaylist() {
+  if (playlist.value && editable.value) editor.value?.open({
+    id: Number(route.params.id), name: playlist.value.name, description: playlist.value.description,
+    tracks: songs.value, published: published.value,
+  })
+}
 const audui = AudioStore()
 const playlistStore = usePlaylistStore()
 const favoriteStore = useFavoriteStore()
@@ -146,19 +160,27 @@ const handleDelete = async (comment: PlaylistComment) => {
 }
 
 watch(
-  () => route.params.id,
-  async (id) => {
-    if (id) {
+  [() => route.path, () => userStore.userInfo?.userId, reload],
+  async () => {
+    const request = ++revision
+    if (route.path.startsWith('/playlist/') && route.params.id) {
+      const id = route.params.id
+      editable.value = missing.value = false
       playlistStore.setPlaylistInfo(null)
       playlistStore.setSongs([])
-      const res = await getPlaylistDetail(Number(id))
+      const res = await getPlaylistDetail(Number(id)).catch(() => null)
+      if (request !== revision) return
+      if (!res || res.code !== 0 || !res.data) { missing.value = true; return }
       if (res.code === 0 && res.data && typeof res.data === 'object' && 'songs' in res.data) {
         const playlistData = res.data as PlaylistDetail
+        editable.value = playlistData.editable
+        published.value = playlistData.published
         const convertedSongs: Song[] = playlistData.songs.map(song => ({
           songId: song.songId,
           songName: song.songName,
           artistName: song.artistName,
           album: song.album,
+          genres: song.genres,
           duration: song.duration,
           coverUrl: song.coverUrl || coverImg,
           audioUrl: song.audioUrl,
@@ -172,7 +194,7 @@ watch(
           description: playlistData.introduction,
           coverImgUrl: playlistData.coverUrl || coverImg,
           creator: {
-            nickname: 'Discovify',
+            nickname: playlistData.creator,
             avatarUrl: coverImg
           },
           trackCount: playlistData.songs.length,
@@ -210,11 +232,13 @@ const handlePlayAll = async () => {
 }
 </script>
 <template>
-  <div class="flex flex-col h-full bg-background flex-1 md:overflow-hidden">
+  <div v-if="missing" class="p-8">Playlist unavailable. <router-link class="underline" to="/playlist">Browse playlists</router-link></div>
+  <div v-else-if="playlist" class="flex flex-col h-full bg-background flex-1 md:overflow-hidden">
+    <PlaylistEditor ref="editor" @saved="reload++" @removed="router.replace('/playlist')" />
     <div class="flex flex-col md:flex-row p-6 gap-6">
       <div class="flex-shrink-0 w-60 h-60">
         <img :alt="playlist?.name" class="w-full h-full object-cover rounded-lg shadow-lg"
-          :src="(playlist?.coverImgUrl || coverImg) + '?param=500y500'" />
+          :src="(playlist?.coverImgUrl || coverImg)" />
       </div>
       <div class="flex flex-col justify-between">
         <div>
@@ -228,7 +252,8 @@ const handlePlayAll = async () => {
                 :src="playlist?.creator.avatarUrl" /></span>
             <span>{{ playlist?.creator.nickname }}</span>
             <span>•</span>
-            <span>{{ playlist?.trackCount }}  tracks</span>
+            <span>{{ playlist?.trackCount }} {{ playlist?.trackCount === 1 ? 'track' : 'tracks' }}</span>
+            <span>· {{ published ? 'Public' : 'Private' }}</span>
           </div>
           <div class="flex items-center gap-2 text-sm text-muted-foreground" v-if="playlist?.tags">
             <el-tag v-for="tag in playlist?.tags" class="text-sm" effect="dark" :key="tag">{{ tag }}
@@ -236,7 +261,8 @@ const handlePlayAll = async () => {
           </div>
         </div>
         <div class="flex items-center gap-4 mt-4">
-          <button @click="handlePlayAll"
+          <button v-if="editable" class="secondary-button" @click="editPlaylist">Edit playlist</button>
+          <button :disabled="!songs.length" @click="handlePlayAll"
             class="text-white inline-flex items-center justify-center gap-2 whitespace-nowrap text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90 h-10 rounded-lg px-8">
             <icon-solar:play-line-duotone />
             Play all</button>

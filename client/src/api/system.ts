@@ -69,16 +69,11 @@ export const getBanner = () => {
   return http<Result>('get', '/banner/getBannerList')
 }
 
-export const getRecommendedPlaylists = () => {
-  return http<Result>('get', '/playlist/getRecommendedPlaylists')
-}
+export const getGenres = () =>
+  http<{ code: number; data: { name: string; playlists: number }[] }>('get', '/catalog/genres')
 
-export const getRecommendedSongs = () => {
-  return http<Result>('get', '/song/getRecommendedSongs')
-}
-
-export const discoverSongs = (intent = '') =>
-  http<{ code: number; message: string; data: { songs: import('./interface').Song[]; mode: string; personalized: boolean; cached: boolean } }>('post', '/song/discover', { data: { intent } })
+export const discoverSongs = (intent = '', mix = 0) =>
+  http<{ code: number; message: string; data: { songs: import('./interface').Song[]; mode: string; personalized: boolean; cached: boolean } }>('post', '/song/discover', { data: { intent, mix } })
 
 export const recordListeningEvent = (songId: number, eventId: string, listenedSeconds: number) =>
   http<Result>('post', '/song/listening-event', { data: { songId, eventId, listenedSeconds } })
@@ -160,3 +155,18 @@ export const deleteComment = (commentId: number) => {
 export const addFeedback = (data: { content: string }) => {
   return http<Result>('post', '/feedback/addFeedback', { params: data })
 }
+
+export const getCountries = () => http<{ code: number; data: string[] }>('get', '/catalog/countries')
+
+export interface PlaylistDraft {
+  title: string
+  introduction: string
+  published: boolean
+  songIds: number[]
+}
+export const myPlaylists = () => http<{code: number; data: {
+  playlistId: number; title: string; published: boolean; coverUrl: string; tracks: number
+}[]}>('get', '/playlist/mine')
+export const savePlaylist = (id: number | null, data: PlaylistDraft) =>
+  http<{code: number; data: number; message: string}>(id ? 'put' : 'post', id ? '/playlist/mine/' + id : '/playlist/mine', { data })
+export const deletePlaylist = (id: number) => http<Result>('delete', '/playlist/mine/' + id)

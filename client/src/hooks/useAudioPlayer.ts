@@ -62,10 +62,15 @@ export const AudioPlayer = () => {
   //       targetIndex === -1 ? lyrics.length - 1 : targetIndex - 1
   //   }
   const play = () => {
-    if (audioElement.value) {
-      audioElement.value.play()
-      isPlaying.value = true
-    }
+    const audio = audioElement.value
+    if (!audio || !audio.src) return
+    audio.play().then(() => {
+      isPlaying.value = !audio.paused
+    }).catch((error: DOMException) => {
+      if (error.name === 'AbortError') return
+      isPlaying.value = false
+      ElNotification({ type: 'warning', title: 'Playback unavailable', message: 'Try another recording.' })
+    })
   }
   const seek = (time: number) => {
     if (audioElement.value) {
@@ -231,7 +236,7 @@ export const AudioPlayer = () => {
   //   })
   onMounted(() => {
     audioElement.value = new Audio(currentTrack.value.url)
-    volume.value = audioStore.volume || 50
+    volume.value = audioStore.volume ?? 50
     audioElement.value.volume = volume.value / 100
     // checkLyrics()
     audioElement.value.addEventListener('timeupdate', updateTime)
@@ -240,6 +245,7 @@ export const AudioPlayer = () => {
   })
   onUnmounted(() => {
     if (audioElement.value) {
+      audioElement.value.pause()
       audioElement.value.removeEventListener('timeupdate', updateTime)
       audioElement.value.removeEventListener('ended', nextTrack)
       audioElement.value.removeEventListener('loadedmetadata', onLoadedMetadata)

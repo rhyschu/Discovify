@@ -12,6 +12,7 @@ const userStore = UserStore()
 const { loadTrack, play } = useAudioPlayer()
 
 const props = defineProps({
+  showReasons: { type: Boolean, default: true },
   data: {
     type: Array as PropType<Song[]>,
     default: () => [],
@@ -40,7 +41,11 @@ const handlePlay = async (row: Song) => {
   const allTracks = props.data
     .map(song => convertToTrackModel(song))
     .filter(track => track !== null)
-  const selectedIndex = props.data.findIndex(song => song.songId === row.songId)
+  const selectedIndex = allTracks.findIndex(track => track.id === String(row.songId))
+  if (selectedIndex < 0) {
+    ElMessage.error('This recording is unavailable.')
+    return
+  }
   audio.setAudioStore('trackList', allTracks)
   audio.setAudioStore('currentSongIndex', selectedIndex)
   await loadTrack()
@@ -118,7 +123,7 @@ const isCurrentPlaying = (songId: number) => {
       <thead><tr><th scope="col">Title</th><th scope="col">Artist</th><th scope="col" class="album-column">Album</th><th scope="col">Time</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody><tr v-for="row in data" :key="row.songId" :class="{ 'is-playing': isCurrentPlaying(row.songId) }">
         <td><button class="track-title-button" :aria-label="'Play ' + row.songName" @click="handlePlay(row)"><img :src="row.coverUrl || default_album" alt="" loading="lazy"/><span>{{ row.songName }}</span><span v-if="isCurrentPlaying(row.songId)" class="playing-indicator" aria-label="Current track">♫</span></button></td>
-        <td>{{ row.artistName }}<small v-if="row.recommendationReason" class="recommendation-reason">{{ row.recommendationReason }}</small></td><td class="album-column">{{ row.album }}</td>
+        <td>{{ row.artistName }}<small v-if="showReasons && row.recommendationReason" class="recommendation-reason">{{ row.recommendationReason }}</small></td><td class="album-column">{{ row.album }}<small v-if="row.genres" class="track-genres">{{ row.genres.split(',').join(' · ') }}</small></td>
         <td class="track-duration">{{ formatMillisecondsToTime(Number(row.duration) * 1000) }}</td>
         <td><div class="track-actions"><button :aria-label="(row.likeStatus ? 'Unlike ' : 'Like ') + row.songName" :aria-pressed="!!row.likeStatus && userStore.isLoggedIn" class="icon-button" @click="handleLike(row, $event)"><icon-mdi:cards-heart v-if="row.likeStatus && userStore.isLoggedIn" class="text-red-500"/><icon-mdi:cards-heart-outline v-else/></button><button class="icon-button" :aria-label="'Download ' + row.songName" @click="downLoadMusic(row, $event)"><icon-material-symbols:download/></button></div></td>
       </tr><tr v-if="!data?.length"><td colspan="5" class="empty-state">No tracks found.</td></tr></tbody>
@@ -127,5 +132,6 @@ const isCurrentPlaying = (songId: number) => {
 </template>
 
 <style scoped>
+.track-genres { display: block; font-size: 12px; margin-top: 4px; opacity: .75; }
 .recommendation-reason { display: block; max-width: 300px; font-size: 11px; line-height: 1.5; opacity: .65; margin-top: 4px; white-space: normal; }
 </style>

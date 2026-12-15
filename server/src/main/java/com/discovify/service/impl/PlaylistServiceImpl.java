@@ -3,8 +3,10 @@ package com.discovify.service.impl;
 import com.discovify.constant.JwtClaimsConstant;
 import com.discovify.constant.MessageConstant;
 import com.discovify.enumeration.LikeStatusEnum;
-import com.discovify.enumeration.RoleEnum;
 import com.discovify.mapper.PlaylistMapper;
+import com.discovify.mapper.AdminMapper;
+import com.discovify.mapper.UserMapper;
+import com.discovify.util.ThreadLocalUtil;
 import com.discovify.mapper.UserFavoriteMapper;
 import com.discovify.model.dto.PlaylistAddDTO;
 import com.discovify.model.dto.PlaylistDTO;
@@ -18,24 +20,20 @@ import com.discovify.result.PageResult;
 import com.discovify.result.Result;
 import com.discovify.service.IPlaylistService;
 import com.discovify.service.MinioService;
-import com.discovify.util.JwtUtil;
 import com.discovify.util.TypeConversionUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.annotation.CacheConfig;
 import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
@@ -45,12 +43,20 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     @Autowired
     private PlaylistMapper playlistMapper;
     @Autowired
+    private UserMapper userMapper;
+    @Autowired
+    private AdminMapper adminMapper;
+    @Autowired
     private UserFavoriteMapper userFavoriteMapper;
     @Autowired
     private MinioService minioService;
 
+    private boolean managed(Long id) {
+        return playlistMapper.selectCount(new QueryWrapper<Playlist>()
+                .eq("owner_id", adminMapper.ownerId()).eq("id", id)) == 1;
+    }
+
     @Override
-    @Cacheable(key = "#playlistDTO.pageNum + '-' + #playlistDTO.pageSize + '-' + #playlistDTO.title + '-' + #playlistDTO.style")
     public Result<PageResult<PlaylistVO>> getAllPlaylists(PlaylistDTO playlistDTO) {
         Page<Playlist> page = new Page<>(playlistDTO.getPageNum(), playlistDTO.getPageSize());
         QueryWrapper<Playlist> queryWrapper = new QueryWrapper<>();
@@ -61,14 +67,19 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
             queryWrapper.eq("style", playlistDTO.getStyle());
         }
 
+        queryWrapper.eq("is_public", true).orderByDesc("id");
         IPage<Playlist> playlistPage = playlistMapper.selectPage(page, queryWrapper);
         if (playlistPage.getRecords().size() == 0) {
             return Result.success(MessageConstant.DATA_NOT_FOUND, new PageResult<>(0L, null));
         }
+        var owners = userMapper.selectByIds(playlistPage.getRecords().stream()
+                .map(Playlist::getOwnerId).distinct().toList()).stream()
+                .collect(Collectors.toMap(u -> u.getUserId(), u -> u.getUsername()));
         List<PlaylistVO> playlistVOList = playlistPage.getRecords().stream()
                 .map(playlist -> {
                     PlaylistVO playlistVO = new PlaylistVO();
                     BeanUtils.copyProperties(playlist, playlistVO);
+                    playlistVO.setCreator(owners.get(playlist.getOwnerId()));
                     return playlistVO;
                 }).toList();
 
@@ -76,7 +87,6 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     }
 
     @Override
-    @Cacheable(key = "#playlistDTO.pageNum + '-' + #playlistDTO.pageSize + '-' + #playlistDTO.title + '-' + #playlistDTO.style + '-admin'")
     public Result<PageResult<Playlist>> getAllPlaylistsInfo(PlaylistDTO playlistDTO) {
         Page<Playlist> page = new Page<>(playlistDTO.getPageNum(), playlistDTO.getPageSize());
         QueryWrapper<Playlist> queryWrapper = new QueryWrapper<>();
@@ -86,7 +96,7 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
         if (playlistDTO.getStyle() != null) {
             queryWrapper.eq("style", playlistDTO.getStyle());
         }
-        queryWrapper.orderByDesc("id");
+        queryWrapper.eq("owner_id", adminMapper.ownerId()).orderByDesc("id");
 
         IPage<Playlist> playlistPage = playlistMapper.selectPage(page, queryWrapper);
         if (playlistPage.getRecords().size() == 0) {
@@ -97,98 +107,25 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     }
 
     @Override
-    public Result<List<PlaylistVO>> getRecommendedPlaylists(HttpServletRequest request) {
-        String token = request.getHeader("Authorization");
-        if (token != null && token.startsWith("Bearer ")) {
-            token = token.substring(7);
-        }
-
-        Map<String, Object> map = null;
-        if (token != null && !token.isEmpty()) {
-            map = JwtUtil.parseToken(token);
-        }
-
-        Long userId = null;
-        if (map != null) {
-            String role = (String) map.get(JwtClaimsConstant.ROLE);
-            if (role.equals(RoleEnum.USER.getRole())) {
-                Object userIdObj = map.get(JwtClaimsConstant.USER_ID);
-                userId = TypeConversionUtil.toLong(userIdObj);
-            }
-        }
-        if (userId == null) {
-            return Result.success(playlistMapper.getRandomPlaylists(10));
-        }
-        List<Long> favoritePlaylistIds = userFavoriteMapper.getFavoritePlaylistIdsByUserId(userId);
-        if (favoritePlaylistIds.isEmpty()) {
-            return Result.success(playlistMapper.getRandomPlaylists(10));
-        }
-        List<String> favoriteStyles = playlistMapper.getFavoritePlaylistStyles(favoritePlaylistIds);
-        List<Long> favoriteStyleIds = userFavoriteMapper.getFavoriteIdsByStyle(favoriteStyles);
-        Map<Long, Long> styleFrequency = favoriteStyleIds.stream()
-                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
-        List<Long> sortedStyleIds = styleFrequency.entrySet().stream()
-                .sorted((a, b) -> Long.compare(b.getValue(), a.getValue()))
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toList());
-        List<PlaylistVO> recommendedPlaylists = playlistMapper.getRecommendedPlaylistsByStyles(sortedStyleIds, favoritePlaylistIds, 10);
-        if (recommendedPlaylists.size() < 10) {
-            List<PlaylistVO> randomPlaylists = playlistMapper.getRandomPlaylists(10);
-            Set<Long> addedPlaylistIds = recommendedPlaylists.stream().map(PlaylistVO::getPlaylistId).collect(Collectors.toSet());
-
-            for (PlaylistVO playlist : randomPlaylists) {
-                if (recommendedPlaylists.size() >= 10) break;
-                if (!addedPlaylistIds.contains(playlist.getPlaylistId())) {
-                    recommendedPlaylists.add(playlist);
-                }
-            }
-        }
-
-        return Result.success(recommendedPlaylists);
-    }
-
-    @Override
-    @Cacheable(key = "#playlistId")
-    public Result<PlaylistDetailVO> getPlaylistDetail(Long playlistId, HttpServletRequest request) {
-        PlaylistDetailVO playlistDetailVO = playlistMapper.getPlaylistDetailById(playlistId);
+    public Result<PlaylistDetailVO> getPlaylistDetail(Long playlistId) {
+        Map<String, Object> viewer = ThreadLocalUtil.get();
+        Long userId = viewer == null ? null : TypeConversionUtil.toLong(viewer.get(JwtClaimsConstant.USER_ID));
+        PlaylistDetailVO playlistDetailVO = playlistMapper.getPlaylistDetailById(playlistId, userId);
+        if (playlistDetailVO == null) return Result.error("Playlist not found.");
         List<SongVO> songVOList = playlistDetailVO.getSongs();
         songVOList.forEach(songVO -> songVO.setLikeStatus(LikeStatusEnum.DEFAULT.getId()));
         playlistDetailVO.setLikeStatus(LikeStatusEnum.DEFAULT.getId());
-        String token = request.getHeader("Authorization");
-        if (token != null && token.startsWith("Bearer ")) {
-            token = token.substring(7);
-        }
-
-        Map<String, Object> map = null;
-        if (token != null && !token.isEmpty()) {
-            map = JwtUtil.parseToken(token);
-        }
-        if (map != null) {
-            String role = (String) map.get(JwtClaimsConstant.ROLE);
-            if (role.equals(RoleEnum.USER.getRole())) {
-                Object userIdObj = map.get(JwtClaimsConstant.USER_ID);
-                Long userId = TypeConversionUtil.toLong(userIdObj);
-                UserFavorite favoritePlaylist = userFavoriteMapper.selectOne(new QueryWrapper<UserFavorite>()
-                        .eq("user_id", userId)
-                        .eq("type", 1)
-                        .eq("playlist_id", playlistId));
-                if (favoritePlaylist != null) {
-                    playlistDetailVO.setLikeStatus(LikeStatusEnum.LIKE.getId());
-                }
-                List<UserFavorite> favoriteSongs = userFavoriteMapper.selectList(new QueryWrapper<UserFavorite>()
-                        .eq("user_id", userId)
-                        .eq("type", 0));
-                Set<Long> favoriteSongIds = favoriteSongs.stream()
-                        .map(UserFavorite::getSongId)
-                        .collect(Collectors.toSet());
-                for (SongVO songVO : songVOList) {
-                    if (favoriteSongIds.contains(songVO.getSongId())) {
-                        songVO.setLikeStatus(LikeStatusEnum.LIKE.getId());
-                    }
-                }
+        if (userId != null) {
+            if (userFavoriteMapper.selectCount(new QueryWrapper<UserFavorite>()
+                    .eq("user_id", userId).eq("type", 1).eq("playlist_id", playlistId)) > 0) {
+                playlistDetailVO.setLikeStatus(LikeStatusEnum.LIKE.getId());
             }
+            Set<Long> favoriteSongIds = userFavoriteMapper.selectList(new QueryWrapper<UserFavorite>()
+                    .eq("user_id", userId).eq("type", 0)).stream()
+                    .map(UserFavorite::getSongId).collect(Collectors.toSet());
+            songVOList.stream().filter(song -> favoriteSongIds.contains(song.getSongId()))
+                    .forEach(song -> song.setLikeStatus(LikeStatusEnum.LIKE.getId()));
         }
-
         return Result.success(playlistDetailVO);
     }
 
@@ -199,6 +136,7 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
             queryWrapper.eq("style", style);
         }
 
+        queryWrapper.eq("owner_id", adminMapper.ownerId());
         return Result.success(playlistMapper.selectCount(queryWrapper));
     }
 
@@ -206,13 +144,14 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     @CacheEvict(cacheNames = "playlistCache", allEntries = true)
     public Result addPlaylist(PlaylistAddDTO playlistAddDTOO) {
         QueryWrapper<Playlist> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("title", playlistAddDTOO.getTitle());
+        queryWrapper.eq("owner_id", adminMapper.ownerId()).eq("title", playlistAddDTOO.getTitle());
         if (playlistMapper.selectCount(queryWrapper) > 0) {
             return Result.error(MessageConstant.PLAYLIST + MessageConstant.ALREADY_EXISTS);
         }
 
         Playlist playlist = new Playlist();
         BeanUtils.copyProperties(playlistAddDTOO, playlist);
+        playlist.setOwnerId(adminMapper.ownerId()).setPublished(true);
         playlistMapper.insert(playlist);
 
         return Result.success(MessageConstant.ADD + MessageConstant.SUCCESS);
@@ -223,11 +162,11 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     public Result updatePlaylist(PlaylistUpdateDTO playlistUpdateDTO) {
         Long playlistId = playlistUpdateDTO.getPlaylistId();
 
-        Playlist playlistByTitle = playlistMapper.selectOne(new QueryWrapper<Playlist>().eq("title", playlistUpdateDTO.getTitle()));
-        if (playlistByTitle != null && !playlistByTitle.getPlaylistId().equals(playlistId)) {
-            return Result.error(MessageConstant.PLAYLIST + MessageConstant.ALREADY_EXISTS);
+        if (!managed(playlistId)) return Result.error("Playlist not found.");
+        if (playlistMapper.selectCount(new QueryWrapper<Playlist>().eq("owner_id", adminMapper.ownerId())
+                .eq("title", playlistUpdateDTO.getTitle()).ne("id", playlistId)) > 0) {
+            return Result.error("Playlist title already exists.");
         }
-
         Playlist playlist = new Playlist();
         BeanUtils.copyProperties(playlistUpdateDTO, playlist);
         if (playlistMapper.updateById(playlist) == 0) {
@@ -240,9 +179,10 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     @Override
     @CacheEvict(cacheNames = "playlistCache", allEntries = true)
     public Result updatePlaylistCover(Long playlistId, String coverUrl) {
+        if (!managed(playlistId)) return Result.error("Playlist not found.");
         Playlist playlist = playlistMapper.selectById(playlistId);
         String cover = playlist.getCoverUrl();
-        if (cover != null && !cover.isEmpty()) {
+        if (cover != null && !cover.isEmpty() && cover.contains("/artwork/")) {
             minioService.deleteFile(cover);
         }
 
@@ -257,12 +197,13 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     @Override
     @CacheEvict(cacheNames = "playlistCache", allEntries = true)
     public Result deletePlaylist(Long playlistId) {
+        if (!managed(playlistId)) return Result.error("Playlist not found.");
         Playlist playlist = playlistMapper.selectById(playlistId);
         if (playlist == null) {
             return Result.error(MessageConstant.PLAYLIST + MessageConstant.NOT_FOUND);
         }
         String coverUrl = playlist.getCoverUrl();
-        if (coverUrl != null && !coverUrl.isEmpty()) {
+        if (coverUrl != null && !coverUrl.isEmpty() && coverUrl.contains("/artwork/")) {
             minioService.deleteFile(coverUrl);
         }
         if (playlistMapper.deleteById(playlistId) == 0) {
@@ -275,15 +216,17 @@ public class PlaylistServiceImpl extends ServiceImpl<PlaylistMapper, Playlist> i
     @Override
     @CacheEvict(cacheNames = "playlistCache", allEntries = true)
     public Result deletePlaylists(List<Long> playlistIds) {
-        List<Playlist> playlists = playlistMapper.selectBatchIds(playlistIds);
+        if (playlistIds.isEmpty() || !playlistIds.stream().allMatch(this::managed))
+            return Result.error("Playlist not found.");
+        List<Playlist> playlists = playlistMapper.selectByIds(playlistIds);
         List<String> coverUrlList = playlists.stream()
                 .map(Playlist::getCoverUrl)
-                .filter(coverUrl -> coverUrl != null && !coverUrl.isEmpty())
+                .filter(coverUrl -> coverUrl != null && coverUrl.contains("/artwork/"))
                 .toList();
         for (String coverUrl : coverUrlList) {
             minioService.deleteFile(coverUrl);
         }
-        if (playlistMapper.deleteBatchIds(playlistIds) == 0) {
+        if (playlistMapper.deleteByIds(playlistIds) == 0) {
             return Result.error(MessageConstant.DELETE + MessageConstant.FAILED);
         }
 

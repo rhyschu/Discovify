@@ -14,6 +14,7 @@ public class PlaylistVO implements Serializable {
     private Long playlistId;
 
     private String title;
+    private String creator;
 
     private String coverUrl;
 

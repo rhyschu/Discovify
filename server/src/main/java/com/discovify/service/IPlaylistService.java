@@ -9,15 +9,13 @@ import com.discovify.model.vo.PlaylistVO;
 import com.discovify.result.PageResult;
 import com.discovify.result.Result;
 import com.baomidou.mybatisplus.extension.service.IService;
-import jakarta.servlet.http.HttpServletRequest;
 
 import java.util.List;
 
 public interface IPlaylistService extends IService<Playlist> {
     Result<PageResult<PlaylistVO>> getAllPlaylists(PlaylistDTO playlistDTO);
     Result<PageResult<Playlist>> getAllPlaylistsInfo(PlaylistDTO playlistDTO);
-    Result<List<PlaylistVO>> getRecommendedPlaylists(HttpServletRequest request);
-    Result<PlaylistDetailVO> getPlaylistDetail(Long playlistId, HttpServletRequest request);
+    Result<PlaylistDetailVO> getPlaylistDetail(Long playlistId);
     Result<Long> getAllPlaylistsCount(String style);
     Result addPlaylist(PlaylistAddDTO playlistAddDTO);
     Result updatePlaylist(PlaylistUpdateDTO playlistUpdateDTO);

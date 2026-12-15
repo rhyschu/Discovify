@@ -14,19 +14,11 @@ import java.util.List;
 
 @Mapper
 public interface PlaylistMapper extends BaseMapper<Playlist> {
-    PlaylistDetailVO getPlaylistDetailById(Long playlistId);
-    List<String> getFavoritePlaylistStyles(List<Long> favoritePlaylistIds);
-    List<PlaylistVO> getRecommendedPlaylistsByStyles(List<Long> sortedStyleIds, List<Long> favoritePlaylistIds, int limit);
-    @Select("""
-            SELECT 
-                p.id AS playlistId, 
-                p.title AS title, 
-                p.cover_url AS coverUrl
-            FROM tb_playlist p
-            ORDER BY RAND() 
-            LIMIT #{limit}
-            """)
-    List<PlaylistVO> getRandomPlaylists(int limit);
+    PlaylistDetailVO getPlaylistDetailById(@Param("playlistId") Long playlistId, @Param("viewer") Long viewer);
+
+    @Select("SELECT COUNT(*) FROM tb_playlist WHERE id=#{id} AND (is_public=1 OR owner_id=#{viewer})")
+    boolean visible(@Param("id") Long id, @Param("viewer") Long viewer);
+
     IPage<PlaylistVO> getPlaylistsByIds(
             Long userId,
             Page<PlaylistVO> page,

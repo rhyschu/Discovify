@@ -50,7 +50,6 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
     private MinioService minioService;
 
     @Override
-    @Cacheable(key = "#artistDTO.pageNum + '-' + #artistDTO.pageSize + '-' + #artistDTO.artistName + '-' + #artistDTO.gender + '-' + #artistDTO.area")
     public Result<PageResult<ArtistVO>> getAllArtists(ArtistDTO artistDTO) {
         Page<Artist> page = new Page<>(artistDTO.getPageNum(), artistDTO.getPageSize());
         QueryWrapper<Artist> queryWrapper = new QueryWrapper<>();
@@ -61,9 +60,10 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
             queryWrapper.eq("gender", artistDTO.getGender());
         }
         if (artistDTO.getArea() != null) {
-            queryWrapper.like("area", artistDTO.getArea());
+            queryWrapper.eq("area", artistDTO.getArea());
         }
 
+        queryWrapper.orderByAsc("name", "id");
         IPage<Artist> artistPage = artistMapper.selectPage(page, queryWrapper);
         if (artistPage.getRecords().size() == 0) {
             return Result.success(MessageConstant.DATA_NOT_FOUND, new PageResult<>(0L, null));
@@ -79,7 +79,6 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
     }
 
     @Override
-    @Cacheable(key = "#artistDTO.pageNum + '-' + #artistDTO.pageSize + '-' + #artistDTO.artistName + '-' + #artistDTO.gender + '-' + #artistDTO.area + '-admin'")
     public Result<PageResult<Artist>> getAllArtistsAndDetail(ArtistDTO artistDTO) {
         Page<Artist> page = new Page<>(artistDTO.getPageNum(), artistDTO.getPageSize());
         QueryWrapper<Artist> queryWrapper = new QueryWrapper<>();
@@ -142,9 +141,9 @@ public class ArtistServiceImpl extends ServiceImpl<ArtistMapper, Artist> impleme
     }
 
     @Override
-    @Cacheable(key = "#artistId")
     public Result<ArtistDetailVO> getArtistDetail(Long artistId, HttpServletRequest request) {
         ArtistDetailVO artistDetailVO = artistMapper.getArtistDetailById(artistId);
+        if (artistDetailVO == null) return Result.error("Artist not found.");
         List<SongVO> songVOList = artistDetailVO.getSongs();
         songVOList.forEach(songVO -> songVO.setLikeStatus(LikeStatusEnum.DEFAULT.getId()));
         String token = request.getHeader("Authorization");

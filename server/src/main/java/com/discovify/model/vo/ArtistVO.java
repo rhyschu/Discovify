@@ -16,5 +16,7 @@ public class ArtistVO implements Serializable {
     private String artistName;
 
     private String avatar;
+    private String area;
+    private Integer gender;
 
 }

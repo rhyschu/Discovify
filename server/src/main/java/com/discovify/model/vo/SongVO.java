@@ -21,6 +21,8 @@ public class SongVO implements Serializable {
 
     private String album;
 
+    private String genres;
+
     private String duration;
 
     private String coverUrl;

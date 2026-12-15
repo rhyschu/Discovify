@@ -5,8 +5,6 @@
 recommender/data/
 recommender/logs/
 server/application-local.yml
-minio/data/
-minio/bin/
 discovify-data/
 **/node_modules/
 **/dist/
@@ -27,3 +25,10 @@ minio/
 **/*.db
 **/*.sqlite*
 .upstream-git/
+
+/.local/
+/release/
+/recommender/reports/
+*.p8
+/Library.xml
+/资料库.xml

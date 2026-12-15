@@ -29,6 +29,10 @@ public class ArtistDetailVO implements Serializable {
 
     private String introduction;
 
+    private String sourceUrl;
+    private String author;
+    private String license;
+    private String licenseUrl;
     private List<SongVO> songs;
 
 }

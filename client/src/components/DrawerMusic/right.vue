@@ -9,6 +9,10 @@ import { UserStore } from '@/stores/modules/user'
 
 const songDetail = inject<Ref<SongDetail | null>>('songDetail')
 const userStore = UserStore()
+const genres = computed(() => {
+  const values = songDetail.value?.genres?.split(',') ?? []
+  return [...new Set(values.map(value => value.trim()).filter(Boolean))]
+})
 const currentUsername = computed(() => userStore.userInfo?.username || '')
 const commentContent = ref('')
 const maxLength = 180
@@ -53,7 +57,9 @@ const handleComment = async () => {
 }
 
 const formatDate = (date: string) => {
-  return new Date(date).toLocaleDateString('zh-CN', {
+  if (!date) return 'Unknown'
+  return new Date(date).toLocaleDateString('en-US', {
+    timeZone: 'UTC',
     year: 'numeric',
     month: 'long',
     day: 'numeric'
@@ -113,11 +119,14 @@ const handleDelete = async (comment: any) => {
 </script>
 
 <template>
-  <div class="h-full p-6 overflow-y-auto mr-16">
+  <div class="song-information h-full p-6 overflow-y-auto mr-16">
     <div v-if="songDetail" class="space-y-6">
       
       <div class="space-y-2">
-        <h3 class="text-xl font-semibold text-primary-foreground">Song information</h3>
+        <h3 class="text-xl font-semibold text-primary-foreground">Details</h3>
+        <ul v-if="genres.length" class="genre-tags" aria-label="Genres">
+          <li v-for="genre in genres" :key="genre">{{ genre }}</li>
+        </ul>
         <div class="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
           <div>
             <span class="text-primary-foreground">Album: </span>
@@ -203,6 +212,29 @@ const handleDelete = async (comment: any) => {
 </template>
 
 <style scoped>
+.song-information { overflow-wrap: anywhere; }
+@media (max-width: 1040px) {
+  .song-information { margin: 0 auto; padding: 0 .25rem 1rem; width: min(100%, 560px); height: auto; }
+}
+
+.genre-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0.3rem 0;
+  list-style: none;
+}
+.genre-tags li {
+  border: 1px solid color-mix(in srgb, var(--el-color-primary) 35%, transparent);
+  background: color-mix(in srgb, var(--el-color-primary) 13%, transparent);
+  color: var(--el-text-color-primary);
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.81rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
 .el-button {
   --el-button-hover-text-color: var(--el-color-primary);
   --el-button-hover-bg-color: transparent;

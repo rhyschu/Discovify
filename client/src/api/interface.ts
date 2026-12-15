@@ -1,4 +1,5 @@
 export interface PlaylistSong {
+    genres?: string
     songId: number
     songName: string
     artistName: string
@@ -20,6 +21,9 @@ export interface PlaylistComment {
 }
 
 export interface PlaylistDetail {
+    creator: string
+    published: boolean
+    editable: boolean
     playlistId: number
     title: string
     coverUrl: string | null
@@ -30,6 +34,7 @@ export interface PlaylistDetail {
     isCollected: boolean
 }
 export interface Song {
+    genres?: string
     recommendationReason?: string
     songId: number
     songName: string
@@ -56,6 +61,7 @@ export interface Comment {
 }
 
 export interface SongDetail {
+    genres?: string | null
     songId: number
     songName: string
     artistName: string

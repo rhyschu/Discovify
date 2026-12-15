@@ -20,6 +20,14 @@ class CatalogSortingTest {
     @Autowired Validator validator;
 
     @Test
+    void detailIncludesTheCatalogGenreList() {
+        var rows = jdbc.queryForList("SELECT id, style FROM tb_song WHERE style IS NOT NULL ORDER BY LENGTH(style) DESC LIMIT 1");
+        assertFalse(rows.isEmpty());
+        var song = rows.get(0);
+        assertEquals(song.get("style"), songs.getSongDetailById(((Number) song.get("id")).longValue()).getGenres());
+    }
+
+    @Test
     void allSixOrdersMatchDatabaseAcrossPageBoundary() {
         var columns = Map.of("artistName", "a.name", "songName", "s.name", "album", "s.album");
         for (var entry : columns.entrySet()) {
@@ -27,15 +35,16 @@ class CatalogSortingTest {
                 // Column and direction come exclusively from the fixed test cases above.
                 var expected = jdbc.queryForList("SELECT s.id FROM tb_song s LEFT JOIN tb_artist a ON s.artist_id=a.id ORDER BY "
                         + entry.getValue() + " " + direction + ", s.name ASC, s.id ASC", Long.class);
+                int pageSize = Math.min(20, Math.max(1, (expected.size()+1)/2));
                 for (int number = 1; number <= 2; number++) {
-                    var publicPage = new Page<SongVO>(number, 20);
+                    var publicPage = new Page<SongVO>(number, pageSize);
                     publicPage.setOptimizeCountSql(false);
                     var result = songs.getSongsWithArtist(publicPage, "", "", "", entry.getKey(), direction);
-                    int start = Math.min((number - 1) * 20, expected.size());
-                    int end = Math.min(number * 20, expected.size());
+                    int start = Math.min((number - 1) * pageSize, expected.size());
+                    int end = Math.min(number * pageSize, expected.size());
                     assertEquals(expected.subList(start, end), result.getRecords().stream().map(SongVO::getSongId).toList());
                     assertEquals(expected.size(), result.getTotal());
-                    var adminPage = new Page<SongAdminVO>(number, 20);
+                    var adminPage = new Page<SongAdminVO>(number, pageSize);
                     adminPage.setOptimizeCountSql(false);
                     var admin = songs.getSongsWithArtistName(adminPage, null, null, null, entry.getKey(), direction);
                     assertEquals(expected.subList(start, end), admin.getRecords().stream().map(SongAdminVO::getSongId).toList());

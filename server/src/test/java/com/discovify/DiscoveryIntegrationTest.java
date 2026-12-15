@@ -24,8 +24,10 @@ class DiscoveryIntegrationTest {
         var first=service.discover(null,"");
         var second=service.discover(null,"");
         var songs=(List<Map<String,Object>>)first.get("songs");
-        assertEquals(10,songs.size());
-        assertEquals(10,songs.stream().map(s->s.get("songId")).distinct().count());
+        int available=db.queryForObject("SELECT COUNT(*) FROM tb_song WHERE audio_url IS NOT NULL AND audio_url<>''",Integer.class);
+        assertTrue(available>0, "A playable catalog is required for this integration test");
+        assertEquals(Math.min(10,available),songs.size());
+        assertEquals(songs.size(),songs.stream().map(s->s.get("songId")).distinct().count());
         assertTrue(songs.stream().allMatch(s->s.get("audioUrl")!=null));
         assertEquals("content",first.get("mode"));
         assertEquals(true,second.get("cached"));

@@ -107,7 +107,6 @@ public class UserFavoriteServiceImpl extends ServiceImpl<UserFavoriteMapper, Use
     }
 
     @Override
-    @Cacheable(key = "T(com.discovify.util.ThreadLocalUtil).get().get('userId') + '-playlists-' + #playlistDTO.pageNum + '-' + #playlistDTO.pageSize + '-' + #playlistDTO.title + '-' + #playlistDTO.style")
     public Result<PageResult<PlaylistVO>> getUserFavoritePlaylists(PlaylistDTO playlistDTO) {
         Map<String, Object> map = ThreadLocalUtil.get();
         Object userIdObj = map.get(JwtClaimsConstant.USER_ID);
@@ -136,6 +135,7 @@ public class UserFavoriteServiceImpl extends ServiceImpl<UserFavoriteMapper, Use
         Long userId = TypeConversionUtil.toLong(userIdObj);
 
         QueryWrapper<UserFavorite> queryWrapper = new QueryWrapper<>();
+        if (!playlistMapper.visible(playlistId, userId)) return Result.error("Playlist not found.");
         queryWrapper.eq("user_id", userId).eq("type", 1).eq("playlist_id", playlistId);
         if (userFavoriteMapper.selectCount(queryWrapper) > 0) {
             return Result.error(MessageConstant.ADD + MessageConstant.FAILED);

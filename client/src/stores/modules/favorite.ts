@@ -28,13 +28,11 @@ export const useFavoriteStore = defineStore('favorite', {
         })
         if (res.code === 0 && res.data) {
           const data = res.data as ResultTable['data']
-          if (data?.items) {
-            this.favoritePlaylists = data.items.map(item => ({
-              id: item.playlistId,
-              name: item.title,
-              coverImgUrl: item.coverUrl ?? coverImg
-            }))
-          }
+          this.favoritePlaylists = (data?.items || []).map(item => ({
+            id: item.playlistId,
+            name: item.title,
+            coverImgUrl: item.coverUrl ?? coverImg
+          }))
         }
       } catch (error) {
         ElMessage.error('Could not load saved playlists')

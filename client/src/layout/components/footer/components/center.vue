@@ -119,7 +119,7 @@ const handleLike = async () => {
             isPlaying ? 'ic:round-pause-circle' : 'material-symbols:play-circle'
           "
           class="text-5xl"
-          :color="'#3b7256'"
+          color="var(--primary)"
         />
       </button>
       <button

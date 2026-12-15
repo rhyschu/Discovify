@@ -17,9 +17,11 @@ provide('audioPlayer', AudioPlayer())
       <Header />
       <div class="discovify-body flex flex-1 overflow-hidden">
         <Aside />
-        <Main />
+        <div class="flex min-w-0 min-h-0 flex-1 flex-col overflow-hidden">
+          <Main />
+          <Footer />
+        </div>
       </div>
-      <Footer />
     </div>
   </div>
 </template>

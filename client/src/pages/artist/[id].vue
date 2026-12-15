@@ -6,6 +6,10 @@ import { ElMessage } from 'element-plus'
 import { useRoute } from 'vue-router'
 
 interface ArtistDetailResponse {
+    sourceUrl?: string
+    author?: string
+    license?: string
+    licenseUrl?: string
     artistId: number
     artistName: string
     avatar: string
@@ -20,22 +24,25 @@ const artistStore = useArtistStore()
 const artistInfo = computed(() => artistStore.artistInfo)
 
 const fetchArtistDetail = async () => {
-    const id = route.params.id
-    const numericId = parseInt(id.toString())
+    if (!route.path.startsWith('/artist/')) return
+    const numericId = Number(route.params.id)
+    if (!Number.isSafeInteger(numericId)) return
 
     try {
         artistStore.setArtistInfo(null)
         const res = await getArtistDetail(numericId)
+        if (route.path !== '/artist/' + numericId) return
 
         if (res.code === 0 && res.data) {
             const artistData = res.data as ArtistDetailResponse
             artistStore.setArtistInfo({
+                ...artistData,
                 artistId: artistData.artistId,
                 artistName: artistData.artistName || 'Unknown artist',
                 avatar: artistData.avatar || '',
                 birth: artistData.birth || '',
-                area: artistData.area || 'Unknown',
-                introduction: artistData.introduction || 'No bio yet',
+                area: artistData.area || '',
+                introduction: artistData.introduction || '',
                 songs: artistData.songs || []
             })
         } else {
@@ -48,7 +55,7 @@ const fetchArtistDetail = async () => {
 }
 
 watch(
-    () => route.params.id,
+    () => route.path,
     () => {
         fetchArtistDetail()
     },
@@ -72,8 +79,14 @@ const formatBirth = (birth: string) => {
                     {{ artistInfo?.artistName }}
                 </h1>
                 <div class="mt-4 space-y-2 text-sm text-muted-foreground">
+                    <p v-if="artistInfo?.sourceUrl" class="text-xs max-w-xl break-words">
+                        <a class="underline" :href="artistInfo.sourceUrl" target="_blank" rel="noopener noreferrer">Photo</a>
+                        by {{ artistInfo.author }} ·
+                        <a v-if="artistInfo.licenseUrl" class="underline" :href="artistInfo.licenseUrl" target="_blank" rel="noopener noreferrer">{{ artistInfo.license }}</a>
+                        <span v-else>{{ artistInfo.license }}</span> · Wikimedia Commons
+                    </p>
                     <p v-if="artistInfo?.birth">Birthday: {{ formatBirth(artistInfo.birth) }}</p>
-                    <p v-if="artistInfo?.area">Region: {{ artistInfo.area }}</p>
+                    <p v-if="artistInfo?.area">Country: {{ artistInfo.area }}</p>
                     <p v-if="artistInfo?.introduction" class="mt-2 line-clamp-4">Bio: {{ artistInfo.introduction }}
                     </p>
                 </div>

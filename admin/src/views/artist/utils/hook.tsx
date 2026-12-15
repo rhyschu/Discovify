@@ -72,7 +72,7 @@ export function useArtist(tableRef: Ref) {
     {
       label: "Type",
       prop: "gender",
-      width: 50,
+      width: 136,
       cellRenderer: ({ row, props }) => (
         <el-tag
           size={props.size}
@@ -93,7 +93,7 @@ export function useArtist(tableRef: Ref) {
               ? "Female"
               : row.gender === 2
                 ? "Group/Band"
-                : "Unknown"}
+                : row.gender === 3 ? "Collaboration" : "Unknown"}
         </el-tag>
       )
     },

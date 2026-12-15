@@ -11,6 +11,9 @@ import EditPen from "@iconify-icons/ep/edit-pen";
 import Refresh from "@iconify-icons/ep/refresh";
 import AddFill from "@iconify-icons/ri/add-circle-line";
 
+import { useGenres } from "@/api/genres";
+const styleOptions = useGenres();
+
 defineOptions({
   name: "PlaylistManagement"
 });
@@ -67,18 +70,7 @@ const {
             clearable
             class="!w-[180px]"
           >
-            <el-option label="R&B" value="R&B" />
-            <el-option label="Pop" value="Pop" />
-            <el-option label="Hip-hop" value="Hip-hop" />
-            <el-option label="Afrobeats" value="Afrobeats" />
-            <el-option label="Soundtrack" value="Soundtrack" />
-            <el-option label="Easy listening" value="Easy Listening" />
-            <el-option label="Rock" value="Rock" />
-            <el-option label="Punk" value="Punk" />
-            <el-option label="Electronic" value="Electronic" />
-            <el-option label="Chinese traditional" value="Traditional" />
-            <el-option label="Country" value="Country" />
-            <el-option label="Classical" value="Classical" />
+            <el-option v-for="name in styleOptions" :key="name" :label="name" :value="name" />
           </el-select>
         </el-form-item>
         <el-form-item>

@@ -14,7 +14,7 @@ const showDrawerMusic = ref(false)
   >
     <div class="min-w-12 max-w-12 h-full">
       <img
-        :src="currentTrack.cover + '?param=90y90'"
+        :src="currentTrack.cover"
         :alt="currentTrack.title"
         class="w-full h-full object-cover rounded-lg m-1"
       />
@@ -30,6 +30,6 @@ const showDrawerMusic = ref(false)
         {{ currentTrack.artist }}
       </div>
     </div>
-    <DrawerMusic v-model="showDrawerMusic" />
   </div>
+  <DrawerMusic v-model="showDrawerMusic" />
 </template>

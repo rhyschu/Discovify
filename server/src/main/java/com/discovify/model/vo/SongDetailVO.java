@@ -22,6 +22,8 @@ public class SongDetailVO implements Serializable {
 
     private String album;
 
+    private String genres;
+
     private String lyric;
 
     private String duration;

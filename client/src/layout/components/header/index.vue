@@ -5,22 +5,10 @@ const route = useRoute()
 const router = useRouter()
 const currentIcon = ref('material-symbols:wb-sunny-outline-rounded')
 const theme = themeStore()
-import { useDark, useToggle } from '@vueuse/core'
 
 const searchText = ref('')
 
-const isDark = useDark({
-  selector: 'html',
-  attribute: 'class',
-  valueDark: 'dark',
-  valueLight: 'light',
-})
-const toggleDark = useToggle(isDark)
-
-const toggleMode = () => {
-  theme.setDark(!isDark.value)
-  toggleDark()
-}
+const toggleMode = () => theme.setDark(!theme.isDark)
 watch(
   () => theme.isDark,
   (newValue) => {

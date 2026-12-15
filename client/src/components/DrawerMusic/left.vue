@@ -53,7 +53,7 @@ const togglePlayMode = () => {
 </script>
 
 <template>
-  <div class="w-full h-[calc(80vh-8rem)] relative inset-0 px-4 flex flex-col items-center">
+  <div class="track-panel w-full h-[calc(80vh-8rem)] relative inset-0 px-4 flex flex-col items-center">
     <div class="flex flex-1 flex-col gap-4 items-center justify-center w-full">
       
       <div :class="` ${isPlaying ? 'is-playing' : ''}`">
@@ -68,14 +68,14 @@ const togglePlayMode = () => {
         </div>
       </div>
       
-      <div class="flex flex-col items-center gap-2 mt-10">
+      <div class="track-heading flex flex-col items-center gap-2 mt-10">
         <h2 class="text-3xl font-bold text-primary-foreground">
           {{ songDetail?.songName || currentTrack.title }}
         </h2>
         <p class="text-xl text-inactive">{{ songDetail?.artistName || currentTrack.artist }}</p>
       </div>
       
-      <div class="flex gap-2 w-full items-center justify-center mt-8">
+      <div class="seek-panel flex gap-2 w-full items-center justify-center mt-8">
         <div class="flex items-center gap-2 w-2/4">
           <span class="text-xs w-10 text-foreground/50 text-center">{{
             formatTime(currentTime)
@@ -87,7 +87,7 @@ const togglePlayMode = () => {
           }}</span>
         </div>
       </div>
-      <div class="flex items-center justify-center gap-14 w-2/4 mt-12">
+      <div class="player-controls flex items-center justify-center gap-14 w-2/4 mt-12">
         <el-tooltip :content="playModes[currentMode].tooltip" placement="top" effect="dark">
           <el-button text circle @click="togglePlayMode">
             <Icon :icon="playModes[currentMode].icon" class="text-2xl" />
@@ -153,6 +153,21 @@ const togglePlayMode = () => {
   .is-playing & {
     left: 52%;
   }
+}
+
+@media (max-width: 1040px) {
+  .track-panel { height: auto; padding: 0; }
+  .album-art { width: min(54vw, 260px); height: auto; aspect-ratio: 1; }
+  .vinyl { width: 94%; height: 94%; top: 3%; }
+  .is-playing .vinyl { left: 31%; }
+  .track-heading { margin-top: .35rem; text-align: center; overflow-wrap: anywhere; }
+  .track-heading h2 { font-size: 1.4rem; line-height: 1.25; }
+  .track-heading p { font-size: 1rem; }
+  .seek-panel { margin-top: 0; }
+  .seek-panel > div { width: min(96%, 420px); }
+  .player-controls { width: min(100%, 360px); justify-content: space-between; gap: 0; margin: .6rem 0; }
+  .player-controls .el-button { margin: 0; }
+  .player-controls .el-button:nth-child(3) { flex: 0 0 62px; }
 }
 
 @keyframes spin {

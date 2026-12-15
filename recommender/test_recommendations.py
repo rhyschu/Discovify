@@ -55,6 +55,45 @@ async def test_empty_and_cold_start():
     assert gateway.calls==0
 
 
+def test_guest_mix_spreads_artists_and_rotates_without_losing_tracks():
+    catalog = [Song(id=i, title=str(i), artist="Headliner" if i <= 20 else str(i))
+               for i in range(1, 32)]
+    req = RecommendRequest(catalog=catalog)
+    first = retrieve(req, profile(req))
+    second = retrieve(req.model_copy(update={"mix_seed": 1}), profile(req))
+    assert len({s["artist"] for s in first[:12]}) == 12
+    assert {s["id"] for s in first} == {s.id for s in catalog}
+    assert first[:10] != second[:10]
+    assert first == retrieve(req, profile(req))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("query", ["  FoLk ", "Acoustic Duo", "Track 80"])
+async def test_direct_match_wins_over_history_and_skips_model(query):
+    songs = [Song(id=i, title=f"Track {i}", artist="Loud Band" if i < 70 else "Acoustic Duo",
+                  genres="Rock" if i < 70 else "Folk,Pop") for i in range(1, 81)]
+    req = RecommendRequest(catalog=songs, intent=query,
+        events=[Event(song_id=1, kind="favorite"), Event(song_id=70, kind="listen")])
+    gateway = Gateway()
+    result = await recommend(req, gateway)
+    ids = [c["song_id"] for c in result["recommendations"]]
+    assert result["mode"] == "content" and gateway.calls == 0
+    assert len(set(ids)) == 10 and not {1, 70}.intersection(ids)
+    if query == "Track 80":
+        assert ids[0] == 80
+    else:
+        assert set(ids) == set(range(71, 81))
+
+
+@pytest.mark.asyncio
+async def test_free_text_still_uses_model():
+    gateway = Gateway()
+    gateway.rerank_profile = False
+    req = request().model_copy(update={"intent": "Find a mix of rock and pop"})
+    result = await recommend(req, gateway)
+    assert result["mode"] == "agent" and gateway.calls == 1
+
+
 def test_decay_and_repeat_cap():
     req=request().model_copy(update={"events":[Event(song_id=1,kind="listen",age_days=14),Event(song_id=2,kind="listen",age_days=0)]})
     assert profile(req)["weights"][1]==pytest.approx(0.5)

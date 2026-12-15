@@ -35,4 +35,10 @@ public class Playlist implements Serializable {
     @TableField("style")
     private String style;
 
+    @TableField("owner_id")
+    private Long ownerId;
+
+    @TableField("is_public")
+    private Boolean published;
+
 }

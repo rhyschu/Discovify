@@ -28,6 +28,7 @@ export const MenuData = [
         icon: 'mi:user',
         router: '/user'
       },
+      { title: 'Settings', icon: 'ri:settings-3-line', router: '/settings' },
     ],
   },
 ]

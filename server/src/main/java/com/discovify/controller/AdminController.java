@@ -35,16 +35,6 @@ public class AdminController {
     @Autowired
     private MinioService minioService;
 
-    @PostMapping("/register")
-    public Result register(@RequestBody @Valid AdminDTO adminDTO, BindingResult bindingResult) {
-        String errorMessage = BindingResultUtil.handleBindingResultErrors(bindingResult);
-        if (errorMessage != null) {
-            return Result.error(errorMessage);
-        }
-
-        return adminService.register(adminDTO);
-    }
-
     @PostMapping("/login")
     public Result login(@RequestBody @Valid AdminDTO adminDTO, BindingResult bindingResult) {
         String errorMessage = BindingResultUtil.handleBindingResultErrors(bindingResult);

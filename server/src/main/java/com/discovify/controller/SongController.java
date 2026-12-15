@@ -11,8 +11,6 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/song")
 public class SongController {
@@ -23,11 +21,6 @@ public class SongController {
     @PostMapping("/getAllSongs")
     public Result<PageResult<SongVO>> getAllSongs(@RequestBody @Valid SongDTO songDTO, HttpServletRequest request) {
         return songService.getAllSongs(songDTO, request);
-    }
-
-    @GetMapping("/getRecommendedSongs")
-    public Result<List<SongVO>> getRecommendedSongs(HttpServletRequest request) {
-        return songService.getRecommendedSongs(request);
     }
 
     @GetMapping("/getSongDetail/{id}")

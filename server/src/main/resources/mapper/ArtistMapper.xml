@@ -10,11 +10,16 @@
         <result column="birth" property="birth"/>
         <result column="area" property="area"/>
         <result column="introduction" property="introduction"/>
+        <result column="sourceUrl" property="sourceUrl"/>
+        <result column="author" property="author"/>
+        <result column="license" property="license"/>
+        <result column="licenseUrl" property="licenseUrl"/>
         <collection property="songs" ofType="com.discovify.model.vo.SongVO">
             <id column="songId" property="songId"/>
             <result column="songName" property="songName"/>
             <result column="artistNameOfSong" property="artistName"/>
             <result column="album" property="album"/>
+            <result column="genres" property="genres"/>
             <result column="duration" property="duration"/>
             <result column="songCoverUrl" property="coverUrl"/>
             <result column="audioUrl" property="audioUrl"/>
@@ -30,15 +35,21 @@
                a.birth        AS birth,
                a.area         AS area,
                a.introduction AS introduction,
+               prof.source_url AS sourceUrl,
+               prof.author AS author,
+               prof.license AS license,
+               prof.license_url AS licenseUrl,
                a.name         AS artistNameOfSong,
                s.id           AS songId,
                s.name         AS songName,
                s.album        AS album,
+               s.style        AS genres,
                s.duration     AS duration,
                s.cover_url    AS songCoverUrl,
                s.audio_url    AS audioUrl,
                s.release_time AS releaseTime
         FROM tb_artist a
+                 LEFT JOIN tb_artist_profile prof ON a.id=prof.artist_id AND prof.photo_url=a.avatar
                  LEFT JOIN tb_song s ON a.id = s.artist_id
         WHERE a.id = #{artistId}
     </select>

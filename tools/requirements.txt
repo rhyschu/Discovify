@@ -1,0 +1,5 @@
+mutagen==1.47.0
+numpy>=2,<3
+scikit-learn>=1.5,<2
+PyMySQL>=1,<2
+PyYAML>=6,<7

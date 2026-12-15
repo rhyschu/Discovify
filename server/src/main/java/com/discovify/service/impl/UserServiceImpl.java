@@ -5,6 +5,7 @@ import com.discovify.constant.MessageConstant;
 import com.discovify.enumeration.RoleEnum;
 import com.discovify.enumeration.UserStatusEnum;
 import com.discovify.mapper.UserMapper;
+import com.discovify.mapper.AdminMapper;
 import com.discovify.model.dto.*;
 import com.discovify.model.entity.User;
 import com.discovify.model.vo.UserManagementVO;
@@ -42,6 +43,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Autowired
     private UserMapper userMapper;
+    @Autowired
+    private AdminMapper adminMapper;
+
+    private boolean isOwner(Long id) {
+        return id != null && id.equals(adminMapper.ownerId());
+    }
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
     @Autowired
@@ -136,6 +143,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         Object userIdObj = map.get(JwtClaimsConstant.USER_ID);
         Long userId = TypeConversionUtil.toLong(userIdObj);
 
+        if (isOwner(userId)) {
+            User account = userMapper.selectById(userId);
+            if (!account.getUsername().equals(userDTO.getUsername()) || !account.getEmail().equals(userDTO.getEmail()))
+                return Result.error("The administrator login is reserved.");
+        }
         User userByUsername = userMapper.selectOne(new QueryWrapper<User>().eq("username", userDTO.getUsername()));
         if (userByUsername != null && !userByUsername.getUserId().equals(userId)) {
             return Result.error(MessageConstant.USERNAME + MessageConstant.ALREADY_EXISTS);
@@ -153,6 +165,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
         User user = new User();
         BeanUtils.copyProperties(userDTO, user);
+        user.setUserId(userId);
         user.setUpdateTime(LocalDateTime.now());
 
         if (userMapper.updateById(user) == 0) {
@@ -246,6 +259,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         Map<String, Object> map = ThreadLocalUtil.get();
         Object userIdObj = map.get(JwtClaimsConstant.USER_ID);
         Long userId = TypeConversionUtil.toLong(userIdObj);
+        if (isOwner(userId)) return Result.error("The administrator account is protected.");
         User user = userMapper.selectById(userId);
         if (user == null) {
             return Result.error(MessageConstant.USER + MessageConstant.NOT_EXIST);
@@ -342,6 +356,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     public Result updateUser(UserDTO userDTO) {
         Long userId = userDTO.getUserId();
 
+        if (isOwner(userId)) {
+            User account = userMapper.selectById(userId);
+            if (!account.getUsername().equals(userDTO.getUsername()) || !account.getEmail().equals(userDTO.getEmail()))
+                return Result.error("The administrator login is reserved.");
+        }
         User userByUsername = userMapper.selectOne(new QueryWrapper<User>().eq("username", userDTO.getUsername()));
         if (userByUsername != null && !userByUsername.getUserId().equals(userId)) {
             return Result.error(MessageConstant.USERNAME + MessageConstant.ALREADY_EXISTS);
@@ -370,6 +389,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Override
     @CacheEvict(cacheNames = "userCache", allEntries = true)
     public Result updateUserStatus(Long userId, Integer userStatus) {
+        if (isOwner(userId)) return Result.error("The administrator account is protected.");
         UserStatusEnum statusEnum;
         if (userStatus == 0) {
             statusEnum = UserStatusEnum.ENABLE;
@@ -391,6 +411,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Override
     @CacheEvict(cacheNames = "userCache", allEntries = true)
     public Result deleteUser(Long userId) {
+        if (isOwner(userId)) return Result.error("The administrator account is protected.");
         if (userMapper.deleteById(userId) == 0) {
             return Result.error(MessageConstant.DELETE + MessageConstant.FAILED);
         }
@@ -400,6 +421,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
     @Override
     @CacheEvict(cacheNames = "userCache", allEntries = true)
     public Result deleteUsers(List<Long> userIds) {
+        if (userIds.contains(adminMapper.ownerId())) return Result.error("The administrator account is protected.");
         if (userMapper.deleteByIds(userIds) == 0) {
             return Result.error(MessageConstant.DELETE + MessageConstant.FAILED);
         }

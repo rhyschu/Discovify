@@ -28,7 +28,8 @@ const genderOptions = [
   {
     value: 2,
     label: "Group/Band"
-  }
+  },
+  { value: 3, label: "Collaboration" }
 ];
 
 const ruleFormRef = ref();

@@ -103,7 +103,15 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8091/health
           cd server
-          bash ./mvnw -B -ntp -Drecommendation.service-token="$SERVICE_TOKEN" verify
+          # The hosted image includes Maven. Avoid fetching its distribution for every cold run.
+          mvn --version
+          settings=()
+          if ! curl -fsS --max-time 12 --retry 1 -o /dev/null \
+            https://repo.maven.apache.org/maven2/org/apache/maven/maven-model/3.9.9/maven-model-3.9.9.pom; then
+            echo "Maven Central is unavailable. Using the Google-hosted Central mirror."
+            settings=(--settings ../.github/maven-mirror.xml)
+          fi
+          mvn -B -ntp "${settings[@]}" -Drecommendation.service-token="$SERVICE_TOKEN" verify
       - name: Package the tested build
         run: python -B deploy/package.py
       - name: Pass the archive and checksum to staging

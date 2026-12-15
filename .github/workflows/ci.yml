@@ -103,7 +103,7 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:8091/health
           cd server
-          bash mvnw -B -ntp -Drecommendation.service-token="$SERVICE_TOKEN" verify
+          bash ./mvnw -B -ntp -Drecommendation.service-token="$SERVICE_TOKEN" verify
       - name: Package the tested build
         run: python -B deploy/package.py
       - name: Pass the archive and checksum to staging
